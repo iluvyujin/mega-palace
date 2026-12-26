@@ -6,27 +6,41 @@
 <title>&#9789;</title>
 <style>
   *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;}
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#08101e;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#050812;}
   #app{position:fixed;inset:0;}
   canvas{display:block;width:100%;height:100%;}
 
   /* Reticle */
-  #reticle{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(235,244,255,.72);box-shadow:0 0 6px rgba(0,0,0,.85);pointer-events:none;z-index:3;display:none;}
+  #reticle{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(218,236,255,.72);box-shadow:0 0 6px rgba(0,0,0,.9);pointer-events:none;z-index:3;display:none;}
 
-  /* Top-left 3-minute circular clock ring HUD (zero text) */
-  #clockHud{position:fixed;left:16px;top:16px;width:54px;height:54px;pointer-events:none;z-index:4;display:none;filter:drop-shadow(0 2px 8px rgba(0,0,0,.65));}
+  /* Top-left circular loop clock + stamina ring + sanity + loop event HUD (zero text) */
+  #clockHud{position:fixed;left:16px;top:16px;display:none;align-items:center;gap:10px;pointer-events:none;z-index:4;filter:drop-shadow(0 2px 8px rgba(0,0,0,.72));}
+  #sanityHud{width:46px;height:46px;display:flex;align-items:center;justify-content:center;}
+  #eventHud{width:42px;height:42px;border-radius:50%;background:rgba(9,14,28,.78);border:1.5px solid rgba(190,210,255,.28);display:flex;align-items:center;justify-content:center;color:#ffd98e;transition:transform .2s ease,border-color .2s,box-shadow .2s;}
+  #eventHud.warn{animation:eventPulse .75s ease-in-out infinite;border-color:rgba(255,130,110,.9);color:#ff9b8a;box-shadow:0 0 18px rgba(255,95,80,.55);}
+  @keyframes eventPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.16);}}
+  #staminaArc.exhausted{animation:stamBlink .5s linear infinite;}
+  @keyframes stamBlink{0%,100%{opacity:1;}50%{opacity:.28;}}
 
-  /* Top-right quick icon bar */
-  #topIcons{position:fixed;right:16px;top:16px;display:none;align-items:center;gap:10px;z-index:4;}
-  .hudBtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(190,212,255,.28);background:rgba(9,16,30,.62);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#dce8ff;transition:transform .14s ease,border-color .2s,background .2s;}
-  .hudBtn:hover{border-color:rgba(255,220,150,.65);transform:scale(1.06);}
+  /* Top-right quick icon bar + 3 key slots + 5 relics + diary ring */
+  #topIcons{position:fixed;right:16px;top:16px;display:none;align-items:center;gap:9px;z-index:4;}
+  #hudRelicsRow{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(7,12,24,.64);border:1px solid rgba(190,175,255,.2);backdrop-filter:blur(5px);}
+  .hudRelicSlot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(175,190,230,.2);border:1px dashed rgba(175,190,230,.18);transition:all .25s ease;}
+  .hudRelicSlot.held{color:#ffe08c;border:1.5px solid rgba(255,220,130,.85);background:rgba(48,36,14,.76);box-shadow:0 0 10px rgba(255,205,95,.45);}
+  .hudRelicSlot.pop,#hudDiaryWrap.pop{animation:pickPop .55s ease;}
+  @keyframes pickPop{0%,100%{transform:scale(1);}40%{transform:scale(1.28);}}
+  #hudDiaryWrap{width:38px;height:38px;position:relative;display:flex;align-items:center;justify-content:center;color:#f5dca0;}
+  #hudKeysRow{display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;background:rgba(7,12,24,.64);border:1px solid rgba(170,198,245,.2);backdrop-filter:blur(5px);}
+  .hudKeySlot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(165,190,230,.22);border:1px dashed rgba(165,190,230,.22);transition:all .24s ease;}
+  .hudKeySlot.held{color:#ffd678;border:1.5px solid rgba(255,212,120,.78);background:rgba(46,34,12,.72);box-shadow:0 0 12px rgba(255,196,86,.4);}
+  .hudBtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(185,208,255,.26);background:rgba(8,13,26,.64);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#d6e4ff;transition:transform .14s ease,border-color .2s,background .2s;}
+  .hudBtn:hover{border-color:rgba(170,255,210,.65);transform:scale(1.06);}
   .hudBtn.active{color:#ffd98e;border-color:rgba(255,214,132,.65);background:rgba(28,24,18,.68);}
-  #hudKeyBadge{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(255,212,122,.6);background:rgba(30,22,10,.7);display:none;align-items:center;justify-content:center;color:#ffd57a;box-shadow:0 0 14px rgba(255,196,88,.35);pointer-events:none;}
 
   /* Center nearby interaction SVG prompt (zero text) */
-  #interactPrompt{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%) scale(.92);width:62px;height:62px;border-radius:50%;border:1.5px solid rgba(255,218,145,.55);background:rgba(10,16,28,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;color:#ffe09c;pointer-events:none;opacity:0;transition:opacity .18s ease,transform .18s ease;z-index:4;box-shadow:0 0 18px rgba(255,195,95,.22);}
+  #interactPrompt{position:fixed;left:50%;top:58%;transform:translate(-50%,-50%) scale(.92);width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(145,255,205,.58);background:rgba(8,14,24,.74);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;color:#d2ffe8;pointer-events:none;opacity:0;transition:opacity .18s ease,transform .18s ease;z-index:4;box-shadow:0 0 20px rgba(100,240,180,.2);}
   #interactPrompt.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
-  #interactPrompt.shake{animation:lockShake .36s ease;color:#ff8578;border-color:rgba(255,120,110,.7);}
+  #interactPrompt.shake{animation:lockShake .36s ease;color:#ff8478;border-color:rgba(255,120,110,.72);}
   @keyframes lockShake{
     0%,100%{transform:translate(-50%,-50%) rotate(0deg);}
     20%{transform:translate(-56%,-50%) rotate(-10deg);}
@@ -34,49 +48,96 @@
     70%{transform:translate(-54%,-50%) rotate(-7deg);}
   }
 
-  /* Fullscreen modal overlays (Main Menu, Pause, Victory) */
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,rgba(17,30,54,.84),rgba(6,11,21,.94));backdrop-filter:blur(6px);z-index:10;gap:26px;}
+  /* Fullscreen modal overlays */
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 38%,rgba(14,22,42,.80),rgba(4,7,14,.94));backdrop-filter:blur(6px);z-index:10;gap:24px;}
   .overlay.hidden{display:none;}
 
-  .crestWrap{position:relative;width:180px;height:180px;display:flex;align-items:center;justify-content:center;}
-  .iconRow{display:flex;align-items:center;justify-content:center;gap:18px;}
-  .circleBtn{width:64px;height:64px;border-radius:50%;border:1.5px solid rgba(196,216,255,.32);background:rgba(14,24,44,.75);color:#e4eeff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .16s ease,border-color .2s,background .2s,box-shadow .2s;}
+  .crestWrap{position:relative;width:190px;height:190px;display:flex;align-items:center;justify-content:center;}
+  .iconRow{display:flex;align-items:center;justify-content:center;gap:16px;}
+  .circleBtn{width:62px;height:62px;border-radius:50%;border:1.5px solid rgba(190,210,255,.30);background:rgba(12,20,38,.76);color:#e0ecff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .16s ease,border-color .2s,background .2s,box-shadow .2s;}
   .circleBtn:hover{transform:scale(1.08);border-color:rgba(255,218,142,.78);color:#ffe2a4;box-shadow:0 0 20px rgba(255,200,105,.22);}
-  .circleBtn.primary{width:78px;height:78px;border-color:rgba(255,216,138,.65);color:#ffe3a6;background:rgba(24,32,52,.86);box-shadow:0 0 26px rgba(255,196,98,.2);}
+  .circleBtn.primary{width:78px;height:78px;border-color:rgba(165,245,205,.62);color:#e0fff0;background:rgba(18,30,44,.88);box-shadow:0 0 28px rgba(105,235,175,.2);}
   .circleBtn.small{width:50px;height:50px;}
   .circleBtn.toggled{color:#ffd88a;border-color:rgba(255,212,126,.72);background:rgba(40,32,18,.78);}
-  .circleBtn:disabled{opacity:.32;cursor:default;transform:none;box-shadow:none;}
+  .circleBtn.hard{color:#ff8a80;border-color:rgba(255,115,105,.72);background:rgba(46,18,22,.8);}
+  .circleBtn:disabled{opacity:.3;cursor:default;transform:none;box-shadow:none;}
 
-  /* Clue Notes Icon Row in Pause Menu */
-  #clueBar{display:flex;align-items:center;justify-content:center;gap:16px;padding:10px 20px;border-radius:999px;background:rgba(8,14,26,.65);border:1px solid rgba(175,200,245,.16);}
-  .clueSlot{width:46px;height:46px;border-radius:50%;border:1.5px dashed rgba(170,194,235,.22);display:flex;align-items:center;justify-content:center;color:rgba(170,194,235,.22);transition:all .25s ease;}
-  .clueSlot.found{border-style:solid;border-color:rgba(255,214,128,.75);color:#ffd98a;background:rgba(42,32,14,.65);box-shadow:0 0 14px rgba(255,198,92,.28);}
+  /* Discovered Clue & Secret Progress Dots Bar (Pause Menu, zero text) */
+  #knowledgeGroup{display:flex;flex-direction:column;align-items:center;gap:12px;}
+  #clueBar{display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border-radius:999px;background:rgba(7,12,24,.66);border:1px solid rgba(175,200,245,.16);}
+  .clueSlot{width:42px;height:42px;border-radius:50%;border:1.5px dashed rgba(170,194,235,.22);display:flex;align-items:center;justify-content:center;color:rgba(170,194,235,.22);transition:all .25s ease;}
+  .clueSlot.found{border-style:solid;border-color:rgba(140,255,200,.72);color:#a0ffd2;background:rgba(14,40,34,.68);box-shadow:0 0 14px rgba(100,240,180,.28);}
+  #secretDots{display:flex;align-items:center;justify-content:center;gap:9px;padding:7px 14px;border-radius:999px;background:rgba(8,12,22,.56);border:1px solid rgba(170,130,245,.18);}
+  .secretDot{width:11px;height:11px;border-radius:50%;background:rgba(170,150,220,.16);border:1px solid rgba(170,150,220,.28);transition:all .25s ease;}
+  .secretDot.found{background:#c58aff;border-color:#ebd4ff;box-shadow:0 0 10px rgba(190,120,255,.7);}
+  #relicBar{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(10,14,26,.64);border:1px solid rgba(255,212,125,.2);}
+  .relicSlot{width:36px;height:36px;border-radius:50%;border:1.5px dashed rgba(215,195,150,.22);display:flex;align-items:center;justify-content:center;color:rgba(215,195,150,.22);transition:all .25s ease;}
+  .relicSlot.found{border-style:solid;border-color:rgba(255,218,128,.88);color:#ffe49c;background:rgba(52,38,14,.74);box-shadow:0 0 14px rgba(255,205,100,.4);}
+  #diaryDots{display:grid;grid-template-columns:repeat(10,1fr);gap:7px;padding:8px 14px;border-radius:16px;background:rgba(8,12,22,.56);border:1px solid rgba(245,210,140,.18);}
+  .diaryDot{width:10px;height:10px;border-radius:2px;background:rgba(235,210,160,.14);border:1px solid rgba(235,210,160,.26);transition:all .25s ease;}
+  .diaryDot.found{background:#ffd782;border-color:#fff1c8;box-shadow:0 0 8px rgba(255,210,115,.65);}
+
+  /* Main menu zero-text SVG tutorial pictogram strip */
+  #tutorialRow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:10px 18px;border-radius:999px;background:rgba(8,14,28,.68);border:1px solid rgba(175,205,250,.18);max-width:92vw;}
+  .tutCard{display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;background:rgba(15,24,44,.66);border:1px solid rgba(165,198,255,.16);color:#cfe2ff;}
+  .tutSep{color:rgba(165,205,255,.36);display:flex;align-items:center;}
+
+  /* Sanity low-health distortion overlay */
+  #sanityOverlay{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(ellipse at center,rgba(20,0,36,0) 38%,rgba(58,8,82,.48) 76%,rgba(12,0,22,.92) 100%);box-shadow:inset 0 0 135px 46px rgba(125,20,165,.55);transition:opacity .15s linear;}
+  #sanityOverlay.pulse{animation:sanityPulse 1.4s ease-in-out infinite;}
+  @keyframes sanityPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.025);}}
+
+  /* Settlement, 3 Endings & 5 Achievements UI (icons + numbers only, zero text) */
+  #victoryOverlay{gap:18px;}
+  #victoryOverlay.ending-true{background:radial-gradient(circle at 50% 34%,rgba(46,38,14,.84),rgba(5,9,18,.95));}
+  #victoryOverlay.ending-bad{background:radial-gradient(circle at 50% 34%,rgba(52,10,20,.88),rgba(5,4,10,.96));}
+  #settlementRow{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px;}
+  #ratingCrest{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(16,26,44,.86);border:2px solid rgba(255,216,130,.75);box-shadow:0 0 22px rgba(255,205,105,.32);color:#ffe29a;}
+  #ratingCrest.rate-S{color:#ffe680;border-color:#ffe680;box-shadow:0 0 26px rgba(255,225,110,.55);}
+  #ratingCrest.rate-A{color:#8df5cc;border-color:#7ce8be;box-shadow:0 0 20px rgba(120,245,190,.38);}
+  #ratingCrest.rate-B{color:#9fd0ff;border-color:#82bdf8;}
+  #ratingCrest.rate-C{color:#d7b49e;border-color:#b8927b;}
+  .statPill{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;background:rgba(9,15,28,.78);border:1px solid rgba(180,208,255,.24);color:#e4efff;font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.5px;}
+  .statPill svg{color:#9fd6ff;flex-shrink:0;}
+  #achRow{display:flex;align-items:center;justify-content:center;gap:11px;padding:8px 16px;border-radius:999px;background:rgba(8,13,25,.72);border:1px solid rgba(185,210,255,.18);}
+  .achSlot{width:42px;height:42px;border-radius:50%;border:1.5px dashed rgba(175,196,235,.22);display:flex;align-items:center;justify-content:center;color:rgba(175,196,235,.22);transition:all .25s ease;}
+  .achSlot.unlocked{border-style:solid;border-color:rgba(255,218,130,.9);color:#ffe49e;background:rgba(48,36,14,.78);box-shadow:0 0 16px rgba(255,204,96,.45);}
 
   /* Settings Panel (all icon + slider, zero text) */
-  #settingsPanel{display:none;flex-direction:column;align-items:center;gap:18px;padding:22px 26px;border-radius:22px;background:rgba(9,16,30,.88);border:1px solid rgba(190,212,250,.22);min-width:270px;}
+  #settingsPanel{display:none;flex-direction:column;align-items:center;gap:18px;padding:22px 26px;border-radius:22px;background:rgba(8,14,28,.9);border:1px solid rgba(180,205,248,.22);min-width:276px;}
   #settingsPanel.open{display:flex;}
-  .sliderRow{display:flex;align-items:center;gap:14px;width:224px;color:#d8e6ff;}
+  .sliderRow{display:flex;align-items:center;gap:14px;width:228px;color:#d8e6ff;}
   .sliderRow svg{flex-shrink:0;}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:rgba(180,205,245,.22);outline:none;cursor:pointer;}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#ffd98e;border:2px solid #1a2438;box-shadow:0 0 8px rgba(255,205,112,.5);}
   input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#ffd98e;border:2px solid #1a2438;}
 
-  /* Victory halo animation */
   .haloSpin{animation:spinSlow 18s linear infinite;transform-origin:110px 110px;}
   @keyframes spinSlow{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
 
-  /* Loop reset black fade curtain */
-  #fadeCurtain{position:fixed;inset:0;background:#04070f;opacity:0;pointer-events:none;transition:opacity .65s ease;z-index:15;}
+  #fadeCurtain{position:fixed;inset:0;background:#03050c;opacity:0;pointer-events:none;transition:opacity .65s ease;z-index:15;}
   #fadeCurtain.dark{opacity:1;pointer-events:auto;}
 
-  /* Mobile virtual controls */
-  #joy{position:fixed;left:22px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(210,226,255,.32);background:rgba(12,20,36,.38);display:none;touch-action:none;z-index:5;}
-  #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(255,222,158,.72);box-shadow:0 0 10px rgba(0,0,0,.5);}
+  /* Mobile virtual controls (untested on physical touch devices) */
+  #joy{position:fixed;left:22px;bottom:24px;width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(210,226,255,.32);background:rgba(10,18,32,.4);display:none;touch-action:none;z-index:5;}
+  #stick{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:rgba(160,255,212,.7);box-shadow:0 0 10px rgba(0,0,0,.5);}
   #touchLook{position:fixed;left:42%;top:68px;right:0;bottom:0;display:none;touch-action:none;z-index:4;}
   #mobileBtns{position:fixed;right:22px;bottom:28px;display:none;flex-direction:column;gap:14px;z-index:5;}
-  .mobBtn{width:60px;height:60px;border-radius:50%;border:1.5px solid rgba(210,226,255,.36);background:rgba(12,20,36,.52);color:#e6f0ff;display:flex;align-items:center;justify-content:center;touch-action:none;padding:0;}
-  .mobBtn.highlight{border-color:rgba(255,214,126,.85);color:#ffd98a;box-shadow:0 0 16px rgba(255,196,88,.35);}
+  .mobBtn{width:60px;height:60px;border-radius:50%;border:1.5px solid rgba(210,226,255,.36);background:rgba(10,18,32,.52);color:#e6f0ff;display:flex;align-items:center;justify-content:center;touch-action:none;padding:0;}
+  .mobBtn.highlight{border-color:rgba(140,255,200,.85);color:#a8ffd6;box-shadow:0 0 16px rgba(100,240,180,.35);}
   .mobBtn.active{background:rgba(50,38,18,.72);color:#ffd98a;border-color:rgba(255,214,126,.8);}
+
+  /* Batch1: frost overlay, spell bar (icons only), mana bar, hide icon */
+  #frostOverlay{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(ellipse at center,rgba(190,230,255,0) 45%,rgba(170,215,255,.38) 78%,rgba(235,248,255,.8) 100%);box-shadow:inset 0 0 120px 40px rgba(150,205,255,.55);backdrop-filter:blur(0px);transition:opacity .12s linear;}
+  #spellBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:6px 12px;border-radius:999px;background:rgba(7,12,24,.64);border:1px solid rgba(170,198,245,.2);backdrop-filter:blur(5px);z-index:5;}
+  .spellBtn{width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(185,208,255,.26);background:rgba(8,13,26,.64);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;color:#b9c9ee;transition:all .16s ease;}
+  .spellBtn.sel{color:#ffffff;border-color:rgba(200,160,255,.9);box-shadow:0 0 14px rgba(180,120,255,.55);transform:scale(1.1);}
+  .spellBtn.flash{animation:spellFlash .45s ease;}
+  @keyframes spellFlash{0%,100%{border-color:rgba(185,208,255,.26);}30%,70%{border-color:#ff5a52;color:#ff5a52;box-shadow:0 0 14px rgba(255,80,70,.7);}}
+  #manaWrap{display:flex;align-items:center;gap:6px;color:#9fd2ff;}
+  #manaTrack{width:92px;height:8px;border-radius:999px;background:rgba(150,190,255,.18);overflow:hidden;}
+  #manaFill{height:100%;width:100%;background:linear-gradient(90deg,#5ab4ff,#b98bff);border-radius:999px;transition:width .12s linear;}
+  #hideIcon{position:fixed;left:50%;top:14%;transform:translateX(-50%);display:none;color:#bfe3ff;z-index:5;opacity:.85;filter:drop-shadow(0 0 8px rgba(120,190,255,.6));pointer-events:none;}
 </style>
 <script type="importmap">
 {"imports":{
@@ -89,32 +150,73 @@
 <div id="app"></div>
 <div id="reticle"></div>
 
-<!-- 3-Minute Loop Clock Ring HUD (SVG only, zero digits/text) -->
+<!-- Loop Clock + Concentric Stamina Ring + Sanity Ring + Random Event Badge HUD (SVG only, zero text) -->
 <div id="clockHud">
-  <svg viewBox="0 0 64 64" width="54" height="54" aria-hidden="true">
-    <circle cx="32" cy="32" r="27" fill="rgba(8,14,26,0.68)" stroke="rgba(185,208,248,0.22)" stroke-width="3"/>
-    <!-- 12 subtle tick marks -->
+  <svg viewBox="0 0 68 68" width="62" height="62" aria-hidden="true">
+    <circle cx="34" cy="34" r="31" fill="rgba(7,12,24,0.74)" stroke="rgba(140,210,255,0.16)" stroke-width="2.4"/>
+    <circle id="staminaArc" cx="34" cy="34" r="28.5" fill="none" stroke="#5ce8ff" stroke-width="2.6"
+      stroke-linecap="round" stroke-dasharray="179.07" stroke-dashoffset="0"
+      transform="rotate(-90 34 34)"/>
     <g stroke="rgba(200,220,255,0.35)" stroke-width="1.5" stroke-linecap="round">
-      <line x1="32" y1="8" x2="32" y2="11"/><line x1="56" y1="32" x2="53" y2="32"/>
-      <line x1="32" y1="56" x2="32" y2="53"/><line x1="8" y1="32" x2="11" y2="32"/>
+      <line x1="34" y1="10" x2="34" y2="13"/><line x1="58" y1="34" x2="55" y2="34"/>
+      <line x1="34" y1="58" x2="34" y2="55"/><line x1="10" y1="34" x2="13" y2="34"/>
     </g>
-    <!-- Progress Ring (circumference = 2*pi*23 = 144.51) -->
-    <circle id="clockArc" cx="32" cy="32" r="23" fill="none" stroke="#bcd6ff" stroke-width="3.2"
+    <circle id="clockArc" cx="34" cy="34" r="23" fill="none" stroke="#8df0c4" stroke-width="3.2"
       stroke-linecap="round" stroke-dasharray="144.51" stroke-dashoffset="0"
-      transform="rotate(-90 32 32)"/>
-    <!-- Clock Hands -->
-    <line x1="32" y1="32" x2="32" y2="21" stroke="rgba(220,235,255,0.55)" stroke-width="2" stroke-linecap="round"/>
-    <line id="clockHand" x1="32" y1="32" x2="32" y2="14" stroke="#ffe0a3" stroke-width="2" stroke-linecap="round"/>
-    <circle cx="32" cy="32" r="2.6" fill="#ffe0a3"/>
+      transform="rotate(-90 34 34)"/>
+    <line x1="34" y1="34" x2="34" y2="23" stroke="rgba(220,235,255,0.55)" stroke-width="2" stroke-linecap="round"/>
+    <line id="clockHand" x1="34" y1="34" x2="34" y2="16" stroke="#ffe0a3" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="34" cy="34" r="2.6" fill="#ffe0a3"/>
   </svg>
+  <div id="sanityHud">
+    <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+      <circle cx="24" cy="24" r="20" fill="rgba(8,12,24,0.74)" stroke="rgba(185,155,255,0.2)" stroke-width="2.4"/>
+      <circle id="sanityArc" cx="24" cy="24" r="18" fill="none" stroke="#b98eff" stroke-width="2.8"
+        stroke-linecap="round" stroke-dasharray="113.10" stroke-dashoffset="0"
+        transform="rotate(-90 24 24)"/>
+      <path d="M13 24s4.2-6 11-6 11 6 11 6-4.2 6-11 6-11-6-11-6z" fill="none" stroke="#dfd0ff" stroke-width="1.7" stroke-linejoin="round"/>
+      <circle id="sanityPupil" cx="24" cy="24" r="3" fill="#e5d4ff"/>
+    </svg>
+  </div>
+  <div id="eventHud">
+    <svg id="ev_blackout" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 17.6 9"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+    <svg id="ev_early_bell" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="2" y1="5" x2="5" y2="3"/><line x1="22" y1="5" x2="19" y2="3"/></svg>
+    <svg id="ev_ghost_rage" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M12 3a7 7 0 0 0-7 7v9l2.5-2 2.2 2 2.3-2 2.3 2 2.2-2 2.5 2v-9a7 7 0 0 0-7-7z"/><polyline points="8.5 9.5 10.5 11 8.5 12"/><polyline points="15.5 9.5 13.5 11 15.5 12"/></svg>
+    <svg id="ev_fog" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M3 8h13a3 3 0 1 0-3-3"/><path d="M2 13h18a3 3 0 1 1-3 3"/><path d="M4 18h11"/></svg>
+  </div>
 </div>
 
-<!-- Top-Right Quick Icon Buttons + Held Key Indicator -->
+<!-- Top-Right Quick Icon Bar + Diary Ring + 5 Relics + 3 Keys -->
 <div id="topIcons">
-  <div id="hudKeyBadge">
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/>
+  <div id="hudDiaryWrap">
+    <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+      <circle cx="19" cy="19" r="16" fill="rgba(7,12,24,0.68)" stroke="rgba(245,210,140,0.2)" stroke-width="2.2"/>
+      <circle id="hudDiaryArc" cx="19" cy="19" r="14" fill="none" stroke="#ffd884" stroke-width="2.5"
+        stroke-linecap="round" stroke-dasharray="87.96" stroke-dashoffset="87.96"
+        transform="rotate(-90 19 19)"/>
+      <rect x="13.5" y="11.5" width="11" height="15" rx="1.6" fill="none" stroke="#f7dfa8" stroke-width="1.5"/>
+      <line x1="16" y1="15.5" x2="22" y2="15.5" stroke="#f7dfa8" stroke-width="1.3"/>
+      <line x1="16" y1="19" x2="22" y2="19" stroke="#f7dfa8" stroke-width="1.3"/>
+      <line x1="16" y1="22.5" x2="20" y2="22.5" stroke="#f7dfa8" stroke-width="1.3"/>
     </svg>
+  </div>
+  <div id="hudRelicsRow">
+    <div id="hudRelic_0" class="hudRelicSlot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v9l-3 3v2h13v-3h-5V5z"/><path d="M14 7l5-2-2 4 4 1-5 2"/></svg></div>
+    <div id="hudRelic_1" class="hudRelicSlot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 18 9 12 22 6 9"/><line x1="6" y1="9" x2="18" y2="9"/></svg></div>
+    <div id="hudRelic_2" class="hudRelicSlot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3l5 9-5 9M17 3l-5 9 5 9"/></svg></div>
+    <div id="hudRelic_3" class="hudRelicSlot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l2 4-2 11H9L7 8z"/><circle cx="12" cy="12" r="2.2"/></svg></div>
+    <div id="hudRelic_4" class="hudRelicSlot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></div>
+  </div>
+  <div id="hudKeysRow">
+    <div id="hudKey_0" class="hudKeySlot">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M17.5 12v3M20.5 12v2"/></svg>
+    </div>
+    <div id="hudKey_1" class="hudKeySlot">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M17.5 12v3M20.5 12v2"/></svg>
+    </div>
+    <div id="hudKey_2" class="hudKeySlot">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M17.5 12v3M20.5 12v2"/></svg>
+    </div>
   </div>
   <button id="hudTorchBtn" class="hudBtn active" type="button">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -129,7 +231,7 @@
   </button>
 </div>
 
-<!-- Nearby Interaction Prompt (pure SVG switched dynamically) -->
+<!-- Nearby Interaction Prompt (pure SVG, zero text) -->
 <div id="interactPrompt">
   <svg id="promptHand" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none">
     <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M11 11V4.5a1.5 1.5 0 0 1 3 0V11"/>
@@ -162,25 +264,51 @@
   </button>
 </div>
 
-<!-- Main Menu + Loading Progress Ring Overlay (pure graphics, zero text) -->
+<!-- Main Menu + Loading Progress Ring Overlay (zero text) -->
 <div id="menuOverlay" class="overlay">
   <div class="crestWrap">
-    <svg viewBox="0 0 180 180" width="180" height="180" aria-hidden="true">
-      <!-- Outer faint ring + GLB loading progress arc (2*pi*80 = 502.65) -->
-      <circle cx="90" cy="90" r="80" fill="rgba(10,18,34,0.72)" stroke="rgba(165,195,245,0.16)" stroke-width="4"/>
-      <circle id="loadArc" cx="90" cy="90" r="80" fill="none" stroke="#ffd88e" stroke-width="4"
+    <svg viewBox="0 0 180 180" width="186" height="186" aria-hidden="true">
+      <circle cx="90" cy="90" r="80" fill="rgba(8,14,26,0.78)" stroke="rgba(145,175,235,0.18)" stroke-width="4"/>
+      <circle id="loadArc" cx="90" cy="90" r="80" fill="none" stroke="#8df0c4" stroke-width="4"
         stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="502.65"
         transform="rotate(-90 90 90)"/>
-      <!-- Crescent Moon -->
-      <path d="M108 38a22 22 0 1 0 18 35 18 18 0 1 1-18-35z" fill="#ffe3a8" opacity="0.92"/>
-      <!-- Castle Silhouette -->
-      <path d="M40 138V96l8-12 8 12v14h10V78l9-18 9 18v32h10V68l10-20 10 20v42h8V90l7-11 7 11v48z"
-        fill="#15243f" stroke="rgba(195,216,255,0.38)" stroke-width="1.5" stroke-linejoin="round"/>
-      <!-- Warm lit gothic windows -->
-      <rect x="73" y="88" width="4" height="9" rx="2" fill="#ffbe64"/>
-      <rect x="102" y="80" width="4" height="10" rx="2" fill="#ffbe64"/>
-      <path d="M84 138v-16a6 6 0 0 1 12 0v16z" fill="#ffbe64" opacity="0.85"/>
+      <path d="M108 36a21 21 0 1 0 17 34 17 17 0 1 1-17-34z" fill="#dfeaff" opacity="0.9"/>
+      <!-- Grand Chateau Silhouette -->
+      <path d="M26 138V104l7-10 7 10v10h9V86l8-15 8 15v28h10V64l15-26 15 26v50h10V86l8-15 8 15v28h9v-10l7-10 7 10v34z"
+        fill="#111a2e" stroke="rgba(175,205,255,0.38)" stroke-width="1.4" stroke-linejoin="round"/>
+      <!-- Eerie green/purple lit windows -->
+      <rect x="55" y="92" width="4" height="9" rx="2" fill="#5cffad"/>
+      <rect x="121" y="92" width="4" height="9" rx="2" fill="#b46eff"/>
+      <rect x="88" y="68" width="4" height="10" rx="2" fill="#5cffad"/>
+      <path d="M84 138v-17a6 6 0 0 1 12 0v17z" fill="#ffae58" opacity="0.85"/>
+      <text id="loadPct" x="90" y="158" text-anchor="middle" fill="#8df0c4" font-size="15" font-weight="700" font-family="ui-monospace,monospace" style="transition:opacity .35s ease">0%</text>
     </svg>
+  </div>
+  <!-- Zero-Text SVG Tutorial Pictogram Strip -->
+  <div id="tutorialRow" aria-hidden="true">
+    <!-- 1. Move + Sprint Stamina -->
+    <div class="tutCard">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#9fd8ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 7 9 7"/><polygon points="12 22 15 17 9 17"/><polygon points="2 12 7 9 7 15"/><polygon points="22 12 17 9 17 15"/><circle cx="12" cy="12" r="2"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#5ce8ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 17 10 12 5 7"/><polyline points="12 17 17 12 12 7"/><circle cx="19" cy="12" r="3"/></svg>
+    </div>
+    <div class="tutSep"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="8" x2="13" y2="8"/><polyline points="9 4 13 8 9 12"/></svg></div>
+    <!-- 2. Interact Puzzles/Secrets + Collect 3 Keys -->
+    <div class="tutCard">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#a2ffd4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V8a7 7 0 0 1 14 0v13"/><circle cx="15" cy="14" r="1.3"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ffd880" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M17.5 12v3M20.5 12v2"/></svg>
+    </div>
+    <div class="tutSep"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="8" x2="13" y2="8"/><polyline points="9 4 13 8 9 12"/></svg></div>
+    <!-- 3. Ghosts: Hide or Cast 3 Magic Spells -->
+    <div class="tutCard">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ff9aa8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a7 7 0 0 0-7 7v10l2.4-2 2.3 2 2.3-2 2.3 2 2.3-2 2.4 2V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#c89eff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+    </div>
+    <div class="tutSep"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="2" y1="8" x2="13" y2="8"/><polyline points="9 4 13 8 9 12"/></svg></div>
+    <!-- 4. Relics + Time Loop -> Escape Portal -->
+    <div class="tutCard">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#ffe18c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 18 9 12 22 6 9"/><line x1="6" y1="9" x2="18" y2="9"/></svg>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#8df0c4" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><polyline points="12 7 12 12 15.5 14"/></svg>
+    </div>
   </div>
   <div class="iconRow">
     <button id="menuMuteBtn" class="circleBtn small" type="button"></button>
@@ -189,6 +317,7 @@
         <polygon points="8,5 20,12 8,19"/>
       </svg>
     </button>
+    <button id="menuDiffBtn" class="circleBtn small" type="button"></button>
     <button id="menuSettingsBtn" class="circleBtn small" type="button">
       <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -197,39 +326,55 @@
   </div>
 </div>
 
-<!-- Pause & Settings Overlay (pure SVG icons + clueNotes bar, zero text) -->
+<!-- Pause & Settings Overlay (pure SVG icons, zero text) -->
 <div id="pauseOverlay" class="overlay hidden">
-  <!-- Discovered Clue Notes Icon Bar -->
-  <div id="clueBar">
-    <!-- Clue 1: Secret Bookcase / Chamber -->
-    <div id="clue_secret_room" class="clueSlot">
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M5 21V7a7 7 0 0 1 14 0v14"/><line x1="3" y1="21" x2="21" y2="21"/><path d="M10 21v-8a2 2 0 0 1 4 0v8"/>
-      </svg>
+  <div id="knowledgeGroup">
+    <div id="clueBar">
+      <div id="clue_secret_found" class="clueSlot">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V7a7 7 0 0 1 14 0v14"/><line x1="3" y1="21" x2="21" y2="21"/><path d="M10 21v-8a2 2 0 0 1 4 0v8"/></svg>
+      </div>
+      <div id="clue_keys_knowledge" class="clueSlot">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H21M17.5 12v3M20.5 12v2"/></svg>
+      </div>
+      <div id="clue_iron_gate_b1" class="clueSlot">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V8a8 8 0 0 1 16 0v13"/><line x1="8" y1="5" x2="8" y2="21"/><line x1="12" y1="4" x2="12" y2="21"/><line x1="16" y1="5" x2="16" y2="21"/><line x1="4" y1="13" x2="20" y2="13"/></svg>
+      </div>
+      <div id="clue_escape_gate_b2" class="clueSlot">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>
+      </div>
     </div>
-    <!-- Clue 2: Key Pedestal -->
-    <div id="clue_key_pedestal" class="clueSlot">
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="9" cy="7" r="2.8"/><path d="M11.8 7H18M16 7v2.2"/><path d="M7 14h10l-1.2 7H8.2L7 14z"/><line x1="5" y1="21" x2="19" y2="21"/>
-      </svg>
+    <!-- 12 Openable Secret Doors discovery dots -->
+    <div id="secretDots">
+      <div id="sdot_0" class="secretDot"></div><div id="sdot_1" class="secretDot"></div>
+      <div id="sdot_2" class="secretDot"></div><div id="sdot_3" class="secretDot"></div>
+      <div id="sdot_4" class="secretDot"></div><div id="sdot_5" class="secretDot"></div>
+      <div id="sdot_6" class="secretDot"></div><div id="sdot_7" class="secretDot"></div>
+      <div id="sdot_8" class="secretDot"></div><div id="sdot_9" class="secretDot"></div>
+      <div id="sdot_10" class="secretDot"></div><div id="sdot_11" class="secretDot"></div>
     </div>
-    <!-- Clue 3: Underground Iron Gate -->
-    <div id="clue_iron_gate" class="clueSlot">
-      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M4 21V8a8 8 0 0 1 16 0v13"/><line x1="8" y1="5" x2="8" y2="21"/><line x1="12" y1="4" x2="12" y2="21"/><line x1="16" y1="5" x2="16" y2="21"/><line x1="4" y1="13" x2="20" y2="13"/>
-      </svg>
+    <!-- 5 Persistent Relics bar -->
+    <div id="relicBar">
+      <div id="relicSlot_0" class="relicSlot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v9l-3 3v2h13v-3h-5V5z"/><path d="M14 7l5-2-2 4 4 1-5 2"/></svg></div>
+      <div id="relicSlot_1" class="relicSlot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 18 9 12 22 6 9"/><line x1="6" y1="9" x2="18" y2="9"/></svg></div>
+      <div id="relicSlot_2" class="relicSlot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12M6 21h12M7 3l5 9-5 9M17 3l-5 9 5 9"/></svg></div>
+      <div id="relicSlot_3" class="relicSlot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l2 4-2 11H9L7 8z"/><circle cx="12" cy="12" r="2.2"/></svg></div>
+      <div id="relicSlot_4" class="relicSlot"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg></div>
+    </div>
+    <!-- 20 Persistent Diary Pages discovery grid -->
+    <div id="diaryDots">
+      <div id="ddot_0" class="diaryDot"></div><div id="ddot_1" class="diaryDot"></div><div id="ddot_2" class="diaryDot"></div><div id="ddot_3" class="diaryDot"></div><div id="ddot_4" class="diaryDot"></div>
+      <div id="ddot_5" class="diaryDot"></div><div id="ddot_6" class="diaryDot"></div><div id="ddot_7" class="diaryDot"></div><div id="ddot_8" class="diaryDot"></div><div id="ddot_9" class="diaryDot"></div>
+      <div id="ddot_10" class="diaryDot"></div><div id="ddot_11" class="diaryDot"></div><div id="ddot_12" class="diaryDot"></div><div id="ddot_13" class="diaryDot"></div><div id="ddot_14" class="diaryDot"></div>
+      <div id="ddot_15" class="diaryDot"></div><div id="ddot_16" class="diaryDot"></div><div id="ddot_17" class="diaryDot"></div><div id="ddot_18" class="diaryDot"></div><div id="ddot_19" class="diaryDot"></div>
     </div>
   </div>
 
-  <!-- Main Pause Action Icons: Resume / Restart Loop / Settings / Mute -->
   <div id="pauseMainRow" class="iconRow">
     <button id="resumeBtn" class="circleBtn primary" type="button">
       <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor"><polygon points="8,5 20,12 8,19"/></svg>
     </button>
     <button id="restartLoopBtn" class="circleBtn" type="button">
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-      </svg>
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
     </button>
     <button id="openSettingsBtn" class="circleBtn" type="button">
       <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -239,58 +384,117 @@
     <button id="pauseMuteBtn" class="circleBtn" type="button"></button>
   </div>
 
-  <!-- Settings Sub-Panel (Volume, Sensitivity, Mute, Default Flashlight, Back) -->
+  <!-- Settings Sub-Panel -->
   <div id="settingsPanel">
     <div class="sliderRow">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/>
-      </svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
       <input id="volSlider" type="range" min="0" max="1" step="0.01" value="0.75">
     </div>
     <div class="sliderRow">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>
-      </svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
       <input id="sensSlider" type="range" min="0.2" max="2.6" step="0.05" value="1.0">
     </div>
     <div class="iconRow">
       <button id="setMuteBtn" class="circleBtn small" type="button"></button>
+      <button id="setDiffBtn" class="circleBtn small" type="button"></button>
       <button id="setTorchDefBtn" class="circleBtn small toggled" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M4 13l5-5 4 4-5 5-4-4z"/><path d="M9 8l3-2 4 4-2 3"/><line x1="17" y1="4" x2="20" y2="2"/><line x1="19" y1="8" x2="22" y2="7"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l5-5 4 4-5 5-4-4z"/><path d="M9 8l3-2 4 4-2 3"/><line x1="17" y1="4" x2="20" y2="2"/><line x1="19" y1="8" x2="22" y2="7"/></svg>
       </button>
       <button id="closeSettingsBtn" class="circleBtn small" type="button">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
       </button>
     </div>
   </div>
 </div>
 
-<!-- Victory Feedback Screen: Moon + Key Halo + Restart Button (zero text) -->
+<!-- 3-Endings + Settlement Stats + 5-Achievements Screen (icons + numbers only, zero text) -->
 <div id="victoryOverlay" class="overlay hidden">
-  <svg viewBox="0 0 220 220" width="210" height="210" aria-hidden="true">
-    <g class="haloSpin" stroke="rgba(255,216,136,0.45)" fill="none">
-      <circle cx="110" cy="110" r="92" stroke-width="1.5" stroke-dasharray="8 8"/>
-      <circle cx="110" cy="110" r="76" stroke-width="2" stroke-dasharray="22 10"/>
+  <!-- Normal Ending Crest: Silver Crescent Moon + 3 Keys -->
+  <svg id="crestNormal" viewBox="0 0 220 220" width="196" height="196" aria-hidden="true">
+    <g class="haloSpin" stroke="rgba(135,255,205,0.48)" fill="none">
+      <circle cx="110" cy="110" r="94" stroke-width="1.5" stroke-dasharray="8 8"/>
+      <circle cx="110" cy="110" r="78" stroke-width="2" stroke-dasharray="22 10"/>
     </g>
-    <circle cx="110" cy="110" r="62" fill="rgba(255,204,102,0.10)" stroke="rgba(255,220,148,0.68)" stroke-width="2"/>
-    <!-- Crescent Moon + Ornate Key Emblem -->
-    <path d="M118 62a34 34 0 1 0 26 54 28 28 0 1 1-26-54z" fill="#ffe4a8" opacity="0.9"/>
-    <g stroke="#ffd67c" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="90" cy="122" r="11" fill="rgba(255,214,124,0.2)"/>
-      <path d="M101 122h38M129 122v10M137 122v7"/>
+    <circle cx="110" cy="110" r="64" fill="rgba(100,240,180,0.08)" stroke="rgba(170,255,220,0.68)" stroke-width="2"/>
+    <path d="M118 58a30 30 0 1 0 22 48 24 24 0 1 1-22-48z" fill="#e2f0ff" opacity="0.92"/>
+    <g stroke="#ffd67c" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="76" cy="132" r="6"/><path d="M82 132h18M94 132v6"/>
+      <circle cx="112" cy="132" r="6"/><path d="M118 132h18M130 132v6"/>
+      <circle cx="94" cy="148" r="6"/><path d="M100 148h18M112 148v6"/>
     </g>
   </svg>
+  <!-- True Ending Crest: Radiant Solar Crown + 5 Relic Gems Halo -->
+  <svg id="crestTrue" viewBox="0 0 220 220" width="196" height="196" aria-hidden="true" style="display:none">
+    <g class="haloSpin" stroke="rgba(255,220,120,0.65)" fill="none">
+      <circle cx="110" cy="110" r="96" stroke-width="1.8" stroke-dasharray="6 6"/>
+      <circle cx="110" cy="110" r="82" stroke-width="2.2" stroke-dasharray="18 8"/>
+      <polygon points="110,22 132,82 195,82 144,120 163,182 110,144 57,182 76,120 25,82 88,82" stroke="rgba(255,232,145,0.45)" stroke-width="1.4"/>
+    </g>
+    <circle cx="110" cy="110" r="62" fill="rgba(255,215,100,0.13)" stroke="#ffe596" stroke-width="2.4"/>
+    <circle cx="110" cy="104" r="22" fill="#fff0b8" opacity="0.95"/>
+    <path d="M82 142l9-18 11 11 8-16 8 16 11-11 9 18z" fill="none" stroke="#ffd875" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="110" cy="48" r="5" fill="#7affd4"/><circle cx="164" cy="88" r="5" fill="#8ad8ff"/>
+    <circle cx="144" cy="154" r="5" fill="#ffd875"/><circle cx="76" cy="154" r="5" fill="#d39bff"/>
+    <circle cx="56" cy="88" r="5" fill="#7affd4"/>
+  </svg>
+  <!-- Bad Ending Crest: Shattered Crimson Blood-Moon + 5 Chains/Wraith -->
+  <svg id="crestBad" viewBox="0 0 220 220" width="196" height="196" aria-hidden="true" style="display:none">
+    <g class="haloSpin" stroke="rgba(255,85,105,0.45)" fill="none">
+      <circle cx="110" cy="110" r="94" stroke-width="1.6" stroke-dasharray="12 10"/>
+      <circle cx="110" cy="110" r="78" stroke-width="2" stroke-dasharray="5 9"/>
+    </g>
+    <circle cx="110" cy="110" r="64" fill="rgba(160,20,40,0.16)" stroke="rgba(255,95,110,0.72)" stroke-width="2.2"/>
+    <path d="M110 64c-18 0-30 14-30 32v44l10-9 10 9 10-9 10 9 10-9 10 9V96c0-18-12-32-30-32z" fill="rgba(255,90,108,0.22)" stroke="#ff7a8a" stroke-width="2.4" stroke-linejoin="round"/>
+    <circle cx="98" cy="98" r="4.5" fill="#ff4d62"/><circle cx="122" cy="98" r="4.5" fill="#ff4d62"/>
+    <line x1="62" y1="62" x2="158" y2="158" stroke="rgba(255,120,130,0.55)" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="158" y1="62" x2="62" y2="158" stroke="rgba(255,120,130,0.55)" stroke-width="2" stroke-dasharray="6 5"/>
+  </svg>
+
+  <!-- Settlement Rating Emblem (vector S/A/B/C) + Numeric Stats -->
+  <div id="settlementRow">
+    <div id="ratingCrest" class="rate-B">
+      <svg id="rateSvg_S" viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="display:none"><path d="M24 10.5c-1.5-2-4-3-6.5-3-4 0-6.5 2-6.5 4.8 0 6 13 4.4 13 11 0 3.2-2.8 5.4-7 5.4-3 0-5.6-1.2-7-3.4"/></svg>
+      <svg id="rateSvg_A" viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M10 28L18 8l8 20"/><line x1="13" y1="21" x2="23" y2="21"/></svg>
+      <svg id="rateSvg_B" viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8h8a5 5 0 0 1 0 10h-8V8zm0 10h9a5 5 0 0 1 0 10h-9V18z"/></svg>
+      <svg id="rateSvg_C" viewBox="0 0 36 36" width="32" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" style="display:none"><path d="M25 11.5A9 9 0 1 0 25 24.5"/></svg>
+    </div>
+    <div class="statPill">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      <span id="statLoops">1</span>
+    </div>
+    <div class="statPill">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      <span id="statTime">00:00</span>
+    </div>
+    <div class="statPill">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3"/></svg>
+      <span id="statRate">0%</span>
+    </div>
+  </div>
+
+  <!-- 5 Achievements Icon Row (allSecrets / allDiaries / allRelics / noCaught / speedrun) -->
+  <div id="achRow">
+    <div id="ach_allSecrets" class="achSlot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V7a7 7 0 0 1 14 0v14"/><line x1="3" y1="21" x2="21" y2="21"/><circle cx="15" cy="14" r="1.2"/></svg></div>
+    <div id="ach_allDiaries" class="achSlot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg></div>
+    <div id="ach_allRelics" class="achSlot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 18 9 12 22 6 9"/><line x1="6" y1="9" x2="18" y2="9"/></svg></div>
+    <div id="ach_noCaught" class="achSlot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5.2-3.4 9.8-8 11-4.6-1.2-8-5.8-8-11V6z"/><polyline points="9 12 11.2 14.2 15.5 9.8"/></svg></div>
+    <div id="ach_speedrun" class="achSlot"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10"/></svg></div>
+  </div>
+
   <button id="victoryRestartBtn" class="circleBtn primary" type="button">
-    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-      <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
-    </svg>
+    <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
   </button>
 </div>
 
+<div id="sanityOverlay"></div>
+<div id="frostOverlay"></div>
+<div id="hideIcon"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg></div>
+<div id="spellBar">
+  <button id="spellBtn1" class="spellBtn sel" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".35"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="5" y1="5" x2="7" y2="7"/><line x1="17" y1="17" x2="19" y2="19"/><line x1="19" y1="5" x2="17" y2="7"/><line x1="5" y1="19" x2="7" y2="17"/></svg></button>
+  <button id="spellBtn2" class="spellBtn" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.3" y1="7" x2="20.7" y2="17"/><line x1="3.3" y1="17" x2="20.7" y2="7"/><polyline points="9.5 3.8 12 6 14.5 3.8"/><polyline points="9.5 20.2 12 18 14.5 20.2"/></svg></button>
+  <button id="spellBtn3" class="spellBtn" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2 2"/></svg></button>
+  <div id="manaWrap"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 19 10 12 22 5 10"/><polyline points="5 10 19 10"/></svg><div id="manaTrack"><div id="manaFill"></div></div></div>
+</div>
 <div id="fadeCurtain"></div>
 
 <script type="module">
@@ -298,8 +502,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   EYE_HEIGHT,
-  LOOP_DURATION,
+  SECRET_DOOR_IDS,
+  KEY_IDS,
   CLUE_IDS,
+  getLoopDuration,
+  getEffectiveLoopDuration,
   createGameState,
   resetLoop,
   saveToStorage,
@@ -308,14 +515,44 @@ import {
   getNearbyInteractable,
   interact,
   clamp,
+  MAGIC_DOORS,
+  CRYSTALS,
+  FREEZE_TARGETS,
+  ICE_SLAB_HEIGHT,
+  selectSpell,
+  castSpell,
+  stepWorld,
+  DIARIES,
+  DIARY_IDS,
+  DIARY_COUNT,
+  RELIC_IDS,
+  PUZZLE_IDS,
+  PUZZLE_RELICS,
+  RUNE_PILLARS,
+  RUNE_CLUE,
+  CANDLES,
+  PAINTINGS,
+  CLOCK_DIAL,
+  CLOCK_BELL,
+  VALVES,
+  TRAPS,
+  ROCKFALLS,
+  ROCK_DELAY,
+  isWaterGateOpen,
+  getNearbyExpansion,
+  interactExpansion,
+  computeEnding,
+  computeSettlement,
+  acknowledgeEnding,
 } from './logic.mjs';
 import { createAudioEngine } from './audio.mjs';
 
-// --- SVG speaker icons for mute buttons ---
 const SVG_SPEAKER_ON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>`;
 const SVG_SPEAKER_OFF = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>`;
+// Difficulty icons: normal = single hourglass/moon (3min), hard = skull/flame (2min)
+const SVG_DIFF_NORMAL = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><polyline points="12 8 12 12 15 14"/></svg>`;
+const SVG_DIFF_HARD = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c2.5 4 6 6.5 6 11a6 6 0 1 1-12 0c0-2.5 1.2-4.8 3-6.5.2 2 1.2 3 2.5 3C11.5 6.5 11.2 4 12 2z"/></svg>`;
 
-// --- Restore settings & persistent loop knowledge from localStorage ---
 const saved = loadFromStorage(typeof localStorage !== 'undefined' ? localStorage : null);
 const settings = saved.settings;
 const state = createGameState(saved.knowledge);
@@ -324,18 +561,28 @@ audio.setVolume(settings.volume);
 audio.setMuted(settings.muted);
 
 function persistAll() {
-  if (typeof localStorage !== 'undefined') {
-    saveToStorage(localStorage, state, settings);
-  }
+  if (typeof localStorage !== 'undefined') saveToStorage(localStorage, state, settings);
 }
 
-// --- DOM References ---
+// --- DOM refs ---
 const reticleEl = document.getElementById('reticle');
 const clockHudEl = document.getElementById('clockHud');
 const clockArcEl = document.getElementById('clockArc');
 const clockHandEl = document.getElementById('clockHand');
+const staminaArcEl = document.getElementById('staminaArc');
+const sanityArcEl = document.getElementById('sanityArc');
+const sanityPupilEl = document.getElementById('sanityPupil');
+const sanityOverlayEl = document.getElementById('sanityOverlay');
+const eventHudEl = document.getElementById('eventHud');
+const eventIcons = {
+  blackout: document.getElementById('ev_blackout'),
+  early_bell: document.getElementById('ev_early_bell'),
+  ghost_rage: document.getElementById('ev_ghost_rage'),
+  fog: document.getElementById('ev_fog'),
+};
+const hudDiaryArcEl = document.getElementById('hudDiaryArc');
+const hudDiaryWrapEl = document.getElementById('hudDiaryWrap');
 const topIconsEl = document.getElementById('topIcons');
-const hudKeyBadgeEl = document.getElementById('hudKeyBadge');
 const hudTorchBtn = document.getElementById('hudTorchBtn');
 const hudTorchRays = document.getElementById('hudTorchRays');
 const hudPauseBtn = document.getElementById('hudPauseBtn');
@@ -351,6 +598,7 @@ const menuOverlay = document.getElementById('menuOverlay');
 const loadArc = document.getElementById('loadArc');
 const startBtn = document.getElementById('startBtn');
 const menuMuteBtn = document.getElementById('menuMuteBtn');
+const menuDiffBtn = document.getElementById('menuDiffBtn');
 const menuSettingsBtn = document.getElementById('menuSettingsBtn');
 
 const pauseOverlay = document.getElementById('pauseOverlay');
@@ -364,12 +612,35 @@ const settingsPanel = document.getElementById('settingsPanel');
 const volSlider = document.getElementById('volSlider');
 const sensSlider = document.getElementById('sensSlider');
 const setMuteBtn = document.getElementById('setMuteBtn');
+const setDiffBtn = document.getElementById('setDiffBtn');
 const setTorchDefBtn = document.getElementById('setTorchDefBtn');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 
 const victoryOverlay = document.getElementById('victoryOverlay');
 const victoryRestartBtn = document.getElementById('victoryRestartBtn');
+const crestNormalEl = document.getElementById('crestNormal');
+const crestTrueEl = document.getElementById('crestTrue');
+const crestBadEl = document.getElementById('crestBad');
+const ratingCrestEl = document.getElementById('ratingCrest');
+const rateSvgs = {
+  S: document.getElementById('rateSvg_S'),
+  A: document.getElementById('rateSvg_A'),
+  B: document.getElementById('rateSvg_B'),
+  C: document.getElementById('rateSvg_C'),
+};
+const statLoopsEl = document.getElementById('statLoops');
+const statTimeEl = document.getElementById('statTime');
+const statRateEl = document.getElementById('statRate');
+const achSlots = {
+  allSecrets: document.getElementById('ach_allSecrets'),
+  allDiaries: document.getElementById('ach_allDiaries'),
+  allRelics: document.getElementById('ach_allRelics'),
+  noCaught: document.getElementById('ach_noCaught'),
+  speedrun: document.getElementById('ach_speedrun'),
+};
 const fadeCurtain = document.getElementById('fadeCurtain');
+let fadeCurtainDarkSince = 0;
+const loadPctEl = document.getElementById('loadPct');
 
 const joyEl = document.getElementById('joy');
 const stickEl = document.getElementById('stick');
@@ -383,76 +654,1076 @@ let assetsReady = false;
 let gameStarted = false;
 let paused = true;
 let resettingLoop = false;
+let endingShown = false;
+let eventWarnPlayed = false;
+let whisperTimer = 4.0;
+let screenShake = 0;
+let collapseFlash = 0;
 let settingsOpenedFromMenu = false;
 let colliders = { boxes: [], circles: [], grounds: [], helix: [], stairs: [], route: [], interact: {} };
 
-// --- Three.js Renderer (pixelRatio <= 1.5, shadow 1024 on main light only, ACES tone mapping) ---
+// --- Renderer (pixelRatio <= 1.25, ACES tone mapping, shadow 1024 on moon only) ---
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.08;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById('app').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x08111f);
-scene.fog = new THREE.FogExp2(0x0c172a, 0.0155);
+scene.background = new THREE.Color(0x050914);
+scene.fog = new THREE.FogExp2(0x070d1c, 0.0115);
 
-const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 220);
+const camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.1, 290);
 
-// Moonlight directional + dark-blue hemisphere fill
-scene.add(new THREE.HemisphereLight(0x4d6896, 0x161422, 0.56));
-const moonLight = new THREE.DirectionalLight(0xa6c3ef, 1.35);
-moonLight.position.set(24, 46, 34);
+// Eerie night moonlight + subtle purple/blue hemisphere bounce
+const hemiLight = new THREE.HemisphereLight(0x4b6aa8, 0x1a1026, 0.58);
+scene.add(hemiLight);
+
+const moonLight = new THREE.DirectionalLight(0x9abcf0, 1.45);
+moonLight.position.set(42, 78, 56);
 moonLight.castShadow = true;
 moonLight.shadow.mapSize.set(1024, 1024);
-moonLight.shadow.camera.left = -34;
-moonLight.shadow.camera.right = 34;
-moonLight.shadow.camera.top = 34;
-moonLight.shadow.camera.bottom = -34;
-moonLight.shadow.camera.near = 4;
-moonLight.shadow.camera.far = 130;
+moonLight.shadow.camera.left = -92;
+moonLight.shadow.camera.right = 92;
+moonLight.shadow.camera.top = 92;
+moonLight.shadow.camera.bottom = -92;
+moonLight.shadow.camera.near = 10;
+moonLight.shadow.camera.far = 220;
 moonLight.shadow.bias = -0.0005;
 scene.add(moonLight);
 
-// Restrained warm point lights (6 total <= 6: Gate, Hall Chandelier, Hall Fireplace, Study, Secret Room, Cellar)
-// Coordinates converted from modelling (X, Y, Z) -> Three (X, Z, -Y)
-const WARM_POINT_SPECS = [
-  [  0.0,  2.9,  23.2, 0xffaa54, 18, 15, 1.7], // 1. Forecourt / Main Gate
-  [  0.0,  6.2,  10.0, 0xffb868, 28, 22, 1.6], // 2. Great Hall Chandelier
-  [ -9.4,  1.4,  14.0, 0xff7e33, 22, 14, 1.7], // 3. Great Hall Fireplace
-  [ 14.2,  6.9, -10.5, 0xffb25e, 18, 16, 1.7], // 4. Study Desk & Hearth
-  [ 25.4,  6.3, -10.0, 0xffc06a, 14, 11, 1.7], // 5. Secret Chamber Key Pedestal
-  [-25.4, -1.6,   8.0, 0xffb96c, 16, 13, 1.7], // 6. Underground Cellar End Pool
+// Restrained eerie accent point lights (6 total: forecourt gate, grand hall candle, green/purple windows, B2 portal)
+const ACCENT_LIGHTS = [
+  { pos: [0, 3.6, 52], col: 0xffa450, base: 32, dist: 38, flicker: 1.8 },   // Forecourt / Gatehouse
+  { pos: [0, 6.2, -6], col: 0xffa95a, base: 42, dist: 36, flicker: 3.5 },   // Grand Hall Chandelier
+  { pos: [-18, 8.5, -18], col: 0x4dff9e, base: 24, dist: 28, flicker: 1.2 }, // Eerie Green magic window glow
+  { pos: [18, 8.5, -18], col: 0xaa64ff, base: 24, dist: 28, flicker: 1.4 },  // Eerie Purple magic window glow
+  { pos: [0, -2.5, -12], col: 0xff8c42, base: 26, dist: 24, flicker: 2.8 },  // B1 Crypt corridor flicker
+  { pos: [0, -6.8, -32], col: 0x62ffd0, base: 38, dist: 26, flicker: 2.2 },  // B2 Escape Portal glow
 ];
-const warmLights = WARM_POINT_SPECS.map(([x, y, z, col, intensity, dist, decay]) => {
-  const pl = new THREE.PointLight(col, intensity, dist, decay);
-  pl.position.set(x, y, z);
+const accentLights = ACCENT_LIGHTS.map((s) => {
+  const pl = new THREE.PointLight(s.col, s.base, s.dist, 1.5);
+  pl.position.set(s.pos[0], s.pos[1], s.pos[2]);
   pl.castShadow = false;
   scene.add(pl);
-  return pl;
+  return { light: pl, ...s };
 });
 
-// Player Flashlight SpotLight (F or HUD icon toggle)
-const flashlight = new THREE.SpotLight(0xffe5ba, 38, 34, 0.48, 0.52, 1.5);
+// Player Flashlight SpotLight (toggle F)
+const flashlight = new THREE.SpotLight(0xffe6be, 46, 38, 0.5, 0.55, 1.45);
 flashlight.castShadow = false;
 scene.add(flashlight);
 scene.add(flashlight.target);
 let torchOn = Boolean(settings.flashlightDefault);
 flashlight.visible = torchOn;
 
-// Dynamic GLB Objects
-let secretDoorObj = null;
-let keyObj = null;
+// Dynamic objects & distance/floor culling lists
+const doorObjs = new Map(); // id -> { obj, targetRad, curRad }
+const keyObjs = new Map();  // id -> { obj, baseY, mats }
 let ironGateObj = null;
-let keyBaseY = 5.33;
-const keyMaterials = [];
-let secretDoorCurRot = 0;
-let ironGateCurRot = 0;
+let escapeGateObj = null;
+let ironGateCurRad = 0;
+let escapeGateCurRad = 0;
+const cullFurnList = [];  // { obj, pos: THREE.Vector3, maxDistSq }
+const cullFloorGroups = { b2: [], b1: [], f1: [], f2: [], f3: [], f4: [], f5: [] };
+const candleMaterials = [];
+const magicGreenMaterials = [];
+const magicPurpleMaterials = [];
 
+// ---- Batch 1 visuals (procedural, no GLB rebuild): secret doors 09-12, ghosts, orb, crystals, ward shrines, ice ----
+const procDoorObjs = new Map();   // id -> { grp, curRad, targetRad, fade? }
+const magicDoorVis = new Map();   // MagicDoor id -> { grp, panel, curRad }
+let gearGateVis = null;           // { grp, curRad, ice }
+let iceVis = null;                // { water, ice }
+const crystalVis = new Map();     // id -> mesh
+const ghostVis = [];              // { grp, light, bm, wisps, tatters }
+const GHOST_TATTERS = [
+  [0.84, 0.13, 0.06], [0.50, 0.10, -0.03], [0.76, 0.12, 0.08], [0.42, 0.09, 0.02], [0.90, 0.14, -0.05],
+  [0.56, 0.11, 0.07], [0.80, 0.12, -0.02], [0.46, 0.10, 0.05], [0.72, 0.13, -0.04], [0.58, 0.10, 0.04],
+];
+const GHOST_WISPS = [
+  { x:  0.00, y: 0.54, z: -0.18, sx: 0.24, sy: 0.18, sz: 0.30, op: 0.28 },
+  { x: -0.07, y: 0.40, z: -0.34, sx: 0.21, sy: 0.15, sz: 0.28, op: 0.22 },
+  { x:  0.08, y: 0.28, z: -0.48, sx: 0.19, sy: 0.13, sz: 0.26, op: 0.16 },
+  { x: -0.05, y: 0.17, z: -0.62, sx: 0.16, sy: 0.11, sz: 0.24, op: 0.11 },
+  { x:  0.03, y: 0.08, z: -0.76, sx: 0.13, sy: 0.09, sz: 0.21, op: 0.06 },
+];
+const orbLight = new THREE.PointLight(0xaee0ff, 0, 26, 1.6);
+const orbMesh = (() => {
+  const grp = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf2fbff }));
+  grp.add(core);
+  const haloSpecs = [
+    { r: 0.17, c: 0xbbe8ff, op: 0.32 },
+    { r: 0.27, c: 0x82cbff, op: 0.16 },
+    { r: 0.41, c: 0x53a6e8, op: 0.05 },
+  ];
+  const halos = haloSpecs.map((s) => {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(s.r, 16, 12),
+      new THREE.MeshBasicMaterial({ color: s.c, transparent: true, opacity: s.op, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    grp.add(m);
+    return { mesh: m, baseOp: s.op };
+  });
+  const mc = document.createElement('canvas'); mc.width = mc.height = 32;
+  const mctx = mc.getContext('2d');
+  const mg = mctx.createRadialGradient(16, 16, 1, 16, 16, 16);
+  mg.addColorStop(0, 'rgba(240,252,255,1)');
+  mg.addColorStop(0.4, 'rgba(155,222,255,0.65)');
+  mg.addColorStop(1, 'rgba(90,180,255,0)');
+  mctx.fillStyle = mg; mctx.fillRect(0, 0, 32, 32);
+  const moteCount = 28;
+  const basePos = new Float32Array(moteCount * 3);
+  const posArr = new Float32Array(moteCount * 3);
+  for (let i = 0; i < moteCount; i++) {
+    const u = ((i * 0.6180339887) % 1) * 2 - 1;
+    const th = i * 2.39996323;
+    const rad = 0.20 + ((i * 0.381966) % 1) * 0.36;
+    const sr = Math.sqrt(Math.max(0, 1 - u * u));
+    basePos[i * 3] = posArr[i * 3] = Math.cos(th) * sr * rad;
+    basePos[i * 3 + 1] = posArr[i * 3 + 1] = u * rad;
+    basePos[i * 3 + 2] = posArr[i * 3 + 2] = Math.sin(th) * sr * rad;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
+  const pMat = new THREE.PointsMaterial({
+    size: 0.055,
+    map: new THREE.CanvasTexture(mc),
+    color: 0xcdf0ff,
+    transparent: true,
+    opacity: 0.85,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const motes = new THREE.Points(pGeo, pMat);
+  grp.add(motes);
+  grp.userData = { core, halos, motes, basePos, moteCount };
+  return grp;
+})();
+scene.add(orbLight); scene.add(orbMesh); orbMesh.visible = false;
+const frostOverlayEl = document.getElementById('frostOverlay');
+const spellBarEl = document.getElementById('spellBar');
+const manaFillEl = document.getElementById('manaFill');
+const hideIconEl = document.getElementById('hideIcon');
+const spellBtns = [1, 2, 3].map((n) => document.getElementById('spellBtn' + n));
+let hbTimer = 0;
+let prevGhostChase = false;
+
+function mkMat(color, o = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: o.r ?? 0.9, metalness: o.m ?? 0.0, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, transparent: o.a !== undefined, opacity: o.a ?? 1 });
+}
+// Door pivot group at hinge (model coords). axis 'x'|'y' = door width direction in model plane, dir = +1/-1.
+function buildProcDoor(kind, hinge, pr) {
+  const grp = new THREE.Group();
+  grp.position.set(hinge[0], hinge[2], -hinge[1]);
+  const { axis, dir, len, h, t } = pr;
+  const root = new THREE.Group();
+  if (axis === 'x') root.position.set(dir * len / 2, h / 2, 0);
+  else root.position.set(0, h / 2, -dir * len / 2);
+  grp.add(root);
+  const w = axis === 'x' ? len : t, d = axis === 'x' ? t : len;
+  const addBox = (sx, sy, sz, px, py, pz, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(px, py, pz); root.add(m); return m; };
+  const stone = mkMat(0x3b414e, { r: 0.92 });
+  const wood = mkMat(0x4b3321, { r: 0.8 });
+  if (kind === 'mezz_stone') {
+    addBox(w, h, d, 0, 0, 0, stone);
+  } else if (kind === 'mezz_wood') {
+    addBox(w, h, d, 0, 0, 0, wood);
+    const band = mkMat(0x1d1a18, { r: 0.5, m: 0.7 });
+    for (const f of [-0.3, 0.3]) addBox(axis === 'x' ? w * 0.96 : t * 1.2, 0.12, axis === 'x' ? t * 1.2 : d * 0.96, 0, f * h, 0, band);
+  } else if (kind === 'cask_wall') {
+    addBox(w, h, d, 0, 0, 0, mkMat(0x2b2118, { r: 0.9 }));
+    const cask = mkMat(0x6a4a2a, { r: 0.75 });
+    const ring = mkMat(0x23201d, { r: 0.5, m: 0.8 });
+    const cols = 4, rows = 3, r = Math.min(len / cols, h / rows) * 0.46;
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+      const u = ((i + 0.5) / cols - 0.5) * (len - 0.1), v = ((j + 0.5) / rows - 0.5) * (h - 0.1);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, t * 1.5, 16), cask);
+      const rg = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.025, 6, 20), ring);
+      if (axis === 'x') { c.rotation.x = Math.PI / 2; c.position.set(u, v, 0); rg.position.set(u, v, 0); }
+      else { c.position.set(0, v, -u); c.rotation.set(0, 0, Math.PI / 2); rg.rotation.y = Math.PI / 2; rg.position.set(0, v, -u); }
+      root.add(c); root.add(rg);
+    }
+  } else if (kind === 'rune_wall') {
+    addBox(w, h, d, 0, 0, 0, mkMat(0x2a2f3b, { r: 0.85 }));
+    const rune = mkMat(0x7b3dff, { e: 0x9a5cff, ei: 1.6, r: 0.4 });
+    for (let i = 0; i < 6; i++) {
+      const u = ((i % 3) / 2 - 0.5) * (len * 0.6), v = (Math.floor(i / 3) - 0.5) * h * 0.4;
+      for (const side of [-1, 1]) {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(axis === 'x' ? 0.1 : 0.04, 0.34, axis === 'x' ? 0.04 : 0.1), rune);
+        if (axis === 'x') s.position.set(u, v, side * (t / 2 + 0.01)); else s.position.set(side * (t / 2 + 0.01), v, -u);
+        root.add(s);
+        const s2 = s.clone(); s2.scale.set(1, 0.3, 1); s2.rotation.z = 0.8; root.add(s2);
+      }
+    }
+  } else if (kind === 'magic') {
+    const pm = mkMat(0xa24dff, { e: 0xb06bff, ei: 1.5, a: 0.5, r: 0.3 });
+    pm.depthWrite = false;
+    const panel = addBox(w, h, d, 0, 0, 0, pm);
+    const fr = mkMat(0x5b2aa6, { e: 0x7a3bff, ei: 0.8 });
+    addBox(w + 0.1, 0.12, d + 0.1, 0, h / 2, 0, fr); addBox(w + 0.1, 0.12, d + 0.1, 0, -h / 2, 0, fr);
+    grp.userData.panel = panel;
+  } else if (kind === 'gear') {
+    addBox(w, h, d, 0, 0, 0, mkMat(0x23272e, { r: 0.55, m: 0.8 }));
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, t + 0.28, 10), mkMat(0x171a20, { r: 0.45, m: 0.85 }));
+    if (axis === 'x') axle.rotation.x = Math.PI / 2; else axle.rotation.z = Math.PI / 2;
+    axle.position.set(0, 0.2, 0);
+    root.add(axle);
+    const gear = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.12, 6, 10), mkMat(0x8c7a52, { r: 0.4, m: 0.9 }));
+    if (axis === 'x') {
+      gear.position.set(0, 0.2, t / 2 + 0.12);
+    } else {
+      gear.rotation.y = Math.PI / 2;
+      gear.position.set(t / 2 + 0.12, 0.2, 0);
+    }
+    root.add(gear);
+    grp.userData.gear = gear;
+  }
+  root.traverse((n) => { if (n.isMesh) { n.castShadow = false; n.receiveShadow = true; } });
+  scene.add(grp);
+  return grp;
+}
+
+function buildShrinePortal(shrine) {
+  const isMagic = shrine.tag !== 'freeze_gear_gate';
+  const [cx, cy] = shrine.center;
+  const axis = shrine.axis || 'x';
+  const stand = shrine.stand || [cx, cy + 1.5, 0];
+  const grp = new THREE.Group();
+  grp.position.set(cx, 0, -cy);
+  // Local +Z faces outward toward the corridor/stand side; local X spans doorway width.
+  if (axis === 'y') {
+    grp.rotation.y = (stand[0] >= cx) ? Math.PI / 2 : -Math.PI / 2;
+  } else {
+    grp.rotation.y = (stand[1] >= cy) ? Math.PI : 0;
+  }
+
+  const stoneDark = mkMat(0x2a2f3a, { r: 0.9 });
+  const stoneTrim = mkMat(0x3f4656, { r: 0.84 });
+  const grooveMat = mkMat(0x1a1e26, { r: 0.94 });
+  const runeHex = isMagic ? 0x9f5cff : 0x66c8ff;
+  const runeMat = mkMat(runeHex, { e: runeHex, ei: 1.55, r: 0.3 });
+
+  const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, rz);
+    m.receiveShadow = true;
+    grp.add(m);
+    return m;
+  };
+
+  // Jamb liners bridging the 2.3m wall opening down to the 1.8m x 3.0m door leaf
+  add(new THREE.BoxGeometry(2.32, 0.26, 0.44), stoneDark, 0, 3.13, 0.0);
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.26, 3.12, 0.44), stoneDark, sx * 1.03, 1.56, 0.0);
+    // Thin wall-mounted Gothic pilaster on outer wall face (protrudes ~0.14m from wall)
+    add(new THREE.BoxGeometry(0.42, 0.38, 0.18), stoneTrim, sx * 1.12, 0.19, 0.27);
+    add(new THREE.BoxGeometry(0.32, 2.58, 0.14), stoneTrim, sx * 1.12, 1.66, 0.26);
+    add(new THREE.BoxGeometry(0.12, 2.34, 0.03), grooveMat, sx * 1.12, 1.66, 0.33);
+    add(new THREE.BoxGeometry(0.46, 0.24, 0.20), stoneTrim, sx * 1.12, 3.04, 0.28);
+    // Glowing carved rune strokes inset into pilaster face
+    for (let r = 0; r < 3; r++) {
+      const ry = 0.88 + r * 0.72;
+      add(new THREE.BoxGeometry(0.05, 0.36, 0.025), runeMat, sx * 1.12, ry, 0.348);
+      add(new THREE.BoxGeometry(0.15, 0.045, 0.025), runeMat, sx * 1.12, ry + 0.08, 0.348, 0, 0, sx * 0.52);
+      add(new THREE.BoxGeometry(0.12, 0.04, 0.025), runeMat, sx * 1.12, ry - 0.09, 0.348, 0, 0, -sx * 0.42);
+    }
+  }
+
+  // Thin pointed Gothic arch lintel & rune engravings flush on outer wall above doorway
+  add(new THREE.BoxGeometry(2.62, 0.24, 0.16), stoneTrim, 0, 3.12, 0.27);
+  add(new THREE.BoxGeometry(1.96, 0.045, 0.025), runeMat, 0, 3.12, 0.355);
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(1.34, 0.26, 0.18), stoneTrim, sx * 0.54, 3.50, 0.28, 0, 0, -sx * 0.56);
+    add(new THREE.BoxGeometry(1.06, 0.055, 0.03), runeMat, sx * 0.49, 3.45, 0.375, 0, 0, -sx * 0.56);
+  }
+  add(new THREE.BoxGeometry(0.32, 0.40, 0.22), stoneTrim, 0, 3.82, 0.29);
+  add(new THREE.OctahedronGeometry(0.16), runeMat, 0, 3.82, 0.41);
+
+  scene.add(grp);
+}
+
+// ---- Batch 2+3 expansion visuals (puzzles, 20 diaries, 5 relics, traps, rockfalls) ----
+const expVis = {
+  runePillars: [],
+  runeClueGems: [],
+  candles: [],
+  paintings: [],
+  clockHand: null,
+  clockMarks: [],
+  clockBell: null,
+  valves: { drain: null, fill: null },
+  diaries: new Map(),
+  relics: new Map(),
+  traps: new Map(),
+  rockPool: [],
+  rockZones: [],
+};
+
+function buildExpansionVisuals() {
+  const stone = mkMat(0x3a404e, { r: 0.88 });
+  const darkStone = mkMat(0x232732, { r: 0.9 });
+  const gold = mkMat(0xd4a94e, { r: 0.38, m: 0.82 });
+
+  // 1a. Rune Pillars (4 Gothic stone pillars ~2.35m tall) + Gothic Arched Clue Stele at RUNE_CLUE
+  const grooveStone = mkMat(0x161922, { r: 0.94 });
+  const runeColors = [0x4be6ff, 0x52ff9a, 0xb86bff, 0xffb347];
+  const runeGeos = [
+    new THREE.OctahedronGeometry(0.21),
+    new THREE.TetrahedronGeometry(0.23),
+    new THREE.TorusGeometry(0.16, 0.052, 8, 16),
+    new THREE.IcosahedronGeometry(0.20, 0),
+  ];
+  // Distinct 4-stroke Gothic rune glyph patterns (dx, dy, sx, sy, rz)
+  const runeGlyphStrokes = [
+    [[0, 0, 0.036, 0.36, 0], [0.05, 0.09, 0.13, 0.034, -0.55], [0.05, -0.04, 0.12, 0.034, -0.55], [-0.04, 0.02, 0.10, 0.032, 0.5]],
+    [[-0.05, 0, 0.034, 0.34, 0.12], [0.05, 0, 0.034, 0.34, -0.12], [0, 0.05, 0.14, 0.034, 0.48], [0, -0.06, 0.14, 0.034, -0.48]],
+    [[0, 0, 0.036, 0.36, 0], [0, 0.07, 0.15, 0.034, 0.62], [0, 0.07, 0.15, 0.034, -0.62], [0, -0.10, 0.12, 0.032, 0]],
+    [[0, 0, 0.036, 0.36, 0], [-0.045, 0.09, 0.12, 0.034, 0.58], [0.045, -0.02, 0.12, 0.034, -0.58], [-0.04, -0.11, 0.11, 0.032, 0.48]],
+  ];
+  RUNE_PILLARS.forEach((p, i) => {
+    const g = new THREE.Group();
+    g.position.set(p[0], p[2], -p[1]);
+    const addP = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.receiveShadow = true;
+      g.add(mesh);
+      return mesh;
+    };
+    // Stepped square plinth base
+    addP(new THREE.BoxGeometry(0.78, 0.13, 0.78), darkStone, 0, 0.065, 0);
+    addP(new THREE.BoxGeometry(0.62, 0.13, 0.62), stone, 0, 0.195, 0);
+    addP(new THREE.CylinderGeometry(0.31, 0.36, 0.08, 8), darkStone, 0, 0.30, 0, 0, Math.PI / 8, 0);
+    // Tapered octagonal shaft
+    addP(new THREE.CylinderGeometry(0.23, 0.30, 1.02, 8), stone, 0, 0.85, 0, 0, Math.PI / 8, 0);
+    // Dark vertical carved grooves along shaft facets
+    for (let k = 0; k < 8; k++) {
+      if (k === 0) continue; // keep front face clear for rune glyph
+      const ang = k * (Math.PI / 4);
+      const r = 0.252;
+      addP(new THREE.BoxGeometry(0.028, 0.90, 0.028), grooveStone, Math.sin(ang) * r, 0.85, Math.cos(ang) * r, 0, ang, 0);
+    }
+    // Front dark recessed rune cartouche + 4-stroke glowing rune carving in pillar's color
+    const carveMat = mkMat(runeColors[i], { e: runeColors[i], ei: 1.35, r: 0.28 });
+    addP(new THREE.BoxGeometry(0.19, 0.48, 0.02), grooveStone, 0, 0.88, 0.248);
+    for (const [dx, dy, sx, sy, rz] of runeGlyphStrokes[i]) {
+      addP(new THREE.BoxGeometry(sx, sy, 0.024), carveMat, dx, 0.88 + dy, 0.258, 0, 0, rz);
+    }
+    // Moulded Gothic capital
+    addP(new THREE.CylinderGeometry(0.33, 0.23, 0.12, 8), darkStone, 0, 1.42, 0, 0, Math.PI / 8, 0);
+    addP(new THREE.BoxGeometry(0.56, 0.09, 0.56), stone, 0, 1.525, 0);
+    // Bifurcated Gothic arched aedicule / cradle above capital holding the floating symbol
+    for (const sx of [-1, 1]) {
+      addP(new THREE.BoxGeometry(0.10, 0.08, 0.16), darkStone, sx * 0.20, 1.61, 0);
+      addP(new THREE.BoxGeometry(0.075, 0.38, 0.13), stone, sx * 0.23, 1.80, 0);
+      addP(new THREE.BoxGeometry(0.22, 0.065, 0.14), darkStone, sx * 0.12, 2.03, 0, 0, 0, -sx * 0.48);
+    }
+    addP(new THREE.BoxGeometry(0.34, 0.06, 0.34), stone, 0, 2.09, 0);
+    // 4-sided pyramidal spire pinnacle (tip ~2.36m)
+    addP(new THREE.ConeGeometry(0.22, 0.26, 4), darkStone, 0, 2.25, 0, 0, Math.PI / 4, 0);
+
+    const mat = mkMat(runeColors[i], { e: runeColors[i], ei: 0.25, r: 0.25 });
+    const sym = new THREE.Mesh(runeGeos[i], mat);
+    sym.position.y = 1.79;
+    sym.userData.baseY = 1.79;
+    g.add(sym);
+    scene.add(g);
+    expVis.runePillars.push({ grp: g, sym, mat, col: runeColors[i] });
+  });
+  // Gothic Arched Clue Stele at RUNE_CLUE
+  {
+    const stele = new THREE.Group();
+    stele.position.set(RUNE_CLUE[0], RUNE_CLUE[2], -RUNE_CLUE[1]);
+    const addS = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => {
+      const mesh = new THREE.Mesh(geo, m);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(rx, ry, rz);
+      mesh.receiveShadow = true;
+      stele.add(mesh);
+      return mesh;
+    };
+    // Stepped plinth base
+    addS(new THREE.BoxGeometry(3.36, 0.16, 0.72), darkStone, 0, 0.08, 0.02);
+    addS(new THREE.BoxGeometry(3.10, 0.16, 0.56), stone, 0, 0.24, 0.02);
+    // Backing stone body + recessed dark tablet face + pointed tympanum recess
+    addS(new THREE.BoxGeometry(2.74, 2.04, 0.28), stone, 0, 1.34, -0.04);
+    addS(new THREE.BoxGeometry(2.36, 1.92, 0.08), grooveStone, 0, 1.32, 0.11);
+    addS(new THREE.BoxGeometry(1.42, 0.54, 0.26), stone, 0, 2.52, -0.04);
+    addS(new THREE.BoxGeometry(1.18, 0.46, 0.08), grooveStone, 0, 2.48, 0.11);
+    // Flanking Gothic pilasters + vertical grooves + capitals + side pinnacles
+    for (const sx of [-1, 1]) {
+      addS(new THREE.BoxGeometry(0.38, 0.26, 0.44), darkStone, sx * 1.32, 0.45, 0.04);
+      addS(new THREE.BoxGeometry(0.28, 1.76, 0.36), stone, sx * 1.32, 1.46, 0.04);
+      addS(new THREE.BoxGeometry(0.08, 1.54, 0.03), grooveStone, sx * 1.32, 1.46, 0.225);
+      addS(new THREE.BoxGeometry(0.40, 0.16, 0.44), darkStone, sx * 1.32, 2.40, 0.05);
+      addS(new THREE.ConeGeometry(0.17, 0.28, 4), stone, sx * 1.32, 2.62, 0.05, 0, Math.PI / 4, 0);
+      // Pointed Gothic arch coping ribs meeting at apex
+      addS(new THREE.BoxGeometry(1.56, 0.22, 0.40), stone, sx * 0.66, 2.74, 0.04, 0, 0, -sx * 0.52);
+      addS(new THREE.BoxGeometry(1.40, 0.09, 0.34), darkStone, sx * 0.62, 2.62, 0.06, 0, 0, -sx * 0.52);
+    }
+    addS(new THREE.BoxGeometry(2.44, 0.10, 0.32), darkStone, 0, 2.32, 0.04);
+    addS(new THREE.BoxGeometry(0.30, 0.34, 0.44), darkStone, 0, 3.08, 0.05);
+    addS(new THREE.ConeGeometry(0.15, 0.28, 4), stone, 0, 3.36, 0.05, 0, Math.PI / 4, 0);
+
+    // Glowing carved rune inscription rows on the recessed dark stele face
+    const inscrMat = mkMat(0x7ad7ff, { e: 0x62c8ff, ei: 1.15, r: 0.3 });
+    for (let i = 0; i < 4; i++) {
+      const gx = -0.9 + i * 0.6;
+      const colInscr = mkMat(runeColors[i], { e: runeColors[i], ei: 1.25, r: 0.28 });
+      for (const [dx, dy, sx, sy, rz] of runeGlyphStrokes[i]) {
+        addS(new THREE.BoxGeometry(sx * 0.85, sy * 0.72, 0.02), colInscr, gx + dx * 0.85, 1.00 + dy * 0.72, 0.158, 0, 0, rz);
+      }
+      // Upper & lower arcane text line ticks
+      addS(new THREE.BoxGeometry(0.36, 0.026, 0.018), inscrMat, gx, 1.96, 0.158);
+      addS(new THREE.BoxGeometry(0.28, 0.024, 0.018), inscrMat, gx, 0.64, 0.158);
+      addS(new THREE.BoxGeometry(0.03, 0.14, 0.018), inscrMat, gx - 0.11, 0.64, 0.158, 0, 0, 0.35);
+      addS(new THREE.BoxGeometry(0.03, 0.14, 0.018), inscrMat, gx + 0.11, 0.64, 0.158, 0, 0, -0.35);
+
+      // 4 gems preserved in a single horizontal row on the stele face
+      const mat = mkMat(runeColors[i], { e: runeColors[i], ei: 0.15, r: 0.25 });
+      const gem = new THREE.Mesh(runeGeos[i], mat);
+      gem.scale.setScalar(0.75);
+      gem.position.set(gx, 1.50, 0.22);
+      stele.add(gem);
+      expVis.runeClueGems.push({ mesh: gem, mat });
+    }
+    addS(new THREE.BoxGeometry(0.56, 0.03, 0.018), inscrMat, 0, 2.48, 0.158);
+    addS(new THREE.OctahedronGeometry(0.08), inscrMat, 0, 2.58, 0.17);
+    scene.add(stele);
+  }
+
+  // 1b. Candles (5 candelabra; height encodes lighting order rank 0..4)
+  const waxColors = [0xf5ead2, 0xecdcb8, 0xe5cca0, 0xddbc88, 0xd4aa70];
+  CANDLES.forEach((p, i) => {
+    const g = new THREE.Group();
+    g.position.set(p[0], p[2], -p[1]);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.22, 8), gold);
+    stand.position.y = 0.11; g.add(stand);
+    const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.0, 10), mkMat(waxColors[i], { r: 0.7 }));
+    wax.position.y = 0.72; g.add(wax);
+    const flameMat = mkMat(0xffb84d, { e: 0xff9224, ei: 2.6, r: 0.2 });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 8), flameMat);
+    flame.position.y = 1.35; flame.visible = false; g.add(flame);
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), mkMat(0xffaa33, { e: 0xffaa33, ei: 1.6, a: 0.32 }));
+    halo.position.y = 1.35; halo.visible = false; g.add(halo);
+    scene.add(g);
+    expVis.candles.push({ grp: g, wax, flame, halo, flameMat });
+  });
+
+  // 1c. Paintings (3 rotatable frames with procedural crescent-moon landscape)
+  PAINTINGS.forEach((p) => {
+    const g = new THREE.Group();
+    g.position.set(p[0], p[2], -p[1]);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.25, 0.14), darkStone);
+    post.position.y = 0.625; g.add(post);
+    const frameMat = mkMat(0x7c5a2b, { e: 0x000000, ei: 0, r: 0.45, m: 0.6 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.16, 0.1), frameMat);
+    frame.position.y = 1.55; g.add(frame);
+    const art = new THREE.Group();
+    art.position.set(0, 1.55, 0.06);
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), mkMat(0x101c3a, { r: 0.8 }));
+    art.add(sky);
+    // Moon at top-right + mountain at bottom so orientation 0 (upright) is unmistakable
+    const moon = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), mkMat(0xfff0b0, { e: 0xffdf80, ei: 1.2 }));
+    moon.position.set(0.2, 0.24, 0.01); art.add(moon);
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.38, 3), mkMat(0x283652, { r: 0.9 }));
+    mtn.position.set(-0.06, -0.26, 0.01); mtn.rotation.z = 0; art.add(mtn);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 4), mkMat(0x7affc8, { e: 0x52ffaa, ei: 1.0 }));
+    arrow.position.set(0, 0.4, 0.02); art.add(arrow);
+    g.add(art);
+    scene.add(g);
+    expVis.paintings.push({ grp: g, art, frameMat, curRot: 0 });
+  });
+
+  // 1d. Clock Tower Dial & Bell
+  {
+    const dg = new THREE.Group();
+    dg.position.set(CLOCK_DIAL[0], CLOCK_DIAL[2], -CLOCK_DIAL[1]);
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.0, 0.45), stone);
+    ped.position.y = 0.5; dg.add(ped);
+    const face = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.14, 24), darkStone);
+    face.rotation.x = Math.PI / 2; face.position.y = 1.65; dg.add(face);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.05, 8, 24), gold);
+    rim.position.y = 1.65; dg.add(rim);
+    for (let h = 1; h <= 12; h++) {
+      const ang = (h % 12) * (Math.PI / 6);
+      const mMat = mkMat(0x9fb5dc, { e: 0x5577aa, ei: 0.3, r: 0.3 });
+      const mk = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), mMat);
+      mk.position.set(Math.sin(ang) * 0.56, 1.65 + Math.cos(ang) * 0.56, 0.1);
+      dg.add(mk);
+      expVis.clockMarks.push({ hour: h, mesh: mk, mat: mMat });
+    }
+    const handPivot = new THREE.Group();
+    handPivot.position.set(0, 1.65, 0.11);
+    const handMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.48, 0.04), mkMat(0xffe090, { e: 0xffc850, ei: 0.9 }));
+    handMesh.position.y = 0.22; handPivot.add(handMesh);
+    dg.add(handPivot);
+    expVis.clockHand = handPivot;
+    scene.add(dg);
+
+    const bg = new THREE.Group();
+    bg.position.set(CLOCK_BELL[0], CLOCK_BELL[2], -CLOCK_BELL[1]);
+    for (const sx of [-0.55, 0.55]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 0.14), stone);
+      p.position.set(sx, 1.1, 0); bg.add(p);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.16, 0.18), stone);
+    beam.position.y = 2.2; bg.add(beam);
+    const bellPivot = new THREE.Group();
+    bellPivot.position.y = 2.1;
+    const bellBody = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.65, 14), mkMat(0xb88c3e, { e: 0x6b4810, ei: 0.35, r: 0.35, m: 0.85 }));
+    bellBody.position.y = -0.42; bellPivot.add(bellBody);
+    bg.add(bellPivot);
+    expVis.clockBell = bellPivot;
+    scene.add(bg);
+  }
+
+  // 1e. Sluice Valves (drain & fill)
+  for (const [which, p] of Object.entries(VALVES)) {
+    const vg = new THREE.Group();
+    vg.position.set(p[0], p[2], -p[1]);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 1.0, 8), darkStone);
+    base.position.y = 0.5; vg.add(base);
+    const wheel = new THREE.Group();
+    wheel.position.set(0, 1.08, 0.14);
+    const col = which === 'drain' ? 0x4fc8ff : 0xff9e44;
+    const wMat = mkMat(col, { e: col, ei: 0.7, r: 0.35, m: 0.7 });
+    wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 8, 16), wMat));
+    for (let s = 0; s < 4; s++) {
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.6, 6), wMat);
+      sp.rotation.z = (s * Math.PI) / 4; wheel.add(sp);
+    }
+    vg.add(wheel);
+    scene.add(vg);
+    expVis.valves[which] = { wheel, curRot: 0 };
+  }
+
+  // 2a. 20 Glowing Diary Pages
+  const pageGeo = new THREE.BoxGeometry(0.32, 0.42, 0.03);
+  for (const d of DIARIES) {
+    const mat = mkMat(0xfff1cc, { e: 0xffd27a, ei: 1.25, r: 0.45 });
+    const m = new THREE.Mesh(pageGeo, mat);
+    m.position.set(d.p[0], d.p[2] + 0.95, -d.p[1]);
+    m.rotation.z = 0.18;
+    scene.add(m);
+    expVis.diaries.set(d.id, { mesh: m, baseY: d.p[2] + 0.95 });
+  }
+
+  // 2b. 5 Unique Relics at PUZZLE_RELICS
+  for (const pid of PUZZLE_IDS) {
+    const rw = PUZZLE_RELICS[pid];
+    const rg = new THREE.Group();
+    rg.position.set(rw.p[0], rw.p[2] + 1.05, -rw.p[1]);
+    const rGold = mkMat(0xffe08a, { e: 0xffbe42, ei: 1.6, r: 0.25, m: 0.7 });
+    const rCyan = mkMat(0x78f0ff, { e: 0x44d2ff, ei: 1.8, r: 0.2 });
+    if (rw.relic === 'relic_boots') {
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.18), rGold);
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.16), rGold);
+      shaft.position.set(-0.08, 0.16, 0);
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.28, 4), rCyan);
+      wing.position.set(-0.18, 0.22, 0); wing.rotation.z = 0.9;
+      rg.add(sole, shaft, wing);
+    } else if (rw.relic === 'relic_crystal') {
+      const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), rCyan);
+      cr.scale.set(0.85, 1.45, 0.85);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 6, 16), rGold);
+      ring.rotation.x = Math.PI / 3;
+      rg.add(cr, ring);
+    } else if (rw.relic === 'relic_hourglass') {
+      const top = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 10), rCyan);
+      top.position.y = 0.14; top.rotation.x = Math.PI;
+      const bot = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 10), rCyan);
+      bot.position.y = -0.14;
+      const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 12), rGold); c1.position.y = 0.3;
+      const c2 = c1.clone(); c2.position.y = -0.3;
+      rg.add(top, bot, c1, c2);
+    } else if (rw.relic === 'relic_lantern') {
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), mkMat(0xfff0b0, { e: 0xffd560, ei: 2.4 }));
+      const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.42, 6, 1, true), rGold);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.18, 6), rGold); cap.position.y = 0.28;
+      rg.add(core, cage, cap);
+    } else {
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), rCyan);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), mkMat(0x120826, { r: 0.2 }));
+      pupil.position.z = 0.17;
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.035, 8, 20), rGold);
+      rg.add(iris, pupil, halo);
+    }
+    rg.visible = false;
+    scene.add(rg);
+    expVis.relics.set(pid, { grp: rg, baseY: rw.p[2] + 1.05, relic: rw.relic });
+  }
+
+  // 4a. Floor Traps (3 cracked floor plates -> collapsed dark pit after trigger)
+  for (const tr of TRAPS) {
+    const tg = new THREE.Group();
+    tg.position.set(tr.p[0], tr.p[2] + 0.02, -tr.p[1]);
+    const slabMat = mkMat(0x464a56, { r: 0.92 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, 1.6), slabMat);
+    const crackMat = mkMat(0x1a0c14, { e: 0x6b2030, ei: 0.4 });
+    const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.07, 0.07), crackMat); c1.rotation.y = 0.65;
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.07, 0.06), crackMat); c2.rotation.y = -0.85;
+    const hole = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), mkMat(0x040308, { r: 1.0 }));
+    hole.rotation.x = -Math.PI / 2; hole.position.y = 0.01; hole.visible = false;
+    tg.add(slab, c1, c2, hole);
+    scene.add(tg);
+    expVis.traps.set(tr.id, { slab, c1, c2, hole, slabMat });
+  }
+
+  // 4b. Rockfall zone floor hints + dynamic rockfall pool (warning ring + boulder)
+  for (const rf of ROCKFALLS) {
+    const [x0, y0, x1, y1] = rf.zone;
+    const zMat = mkMat(0xff4238, { e: 0xff3020, ei: 0.5, a: 0.16 });
+    const zm = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.65, 20), zMat);
+    zm.rotation.x = -Math.PI / 2;
+    zm.position.set((x0 + x1) / 2, rf.z + 0.03, -(y0 + y1) / 2);
+    scene.add(zm);
+    expVis.rockZones.push(zm);
+  }
+  for (let i = 0; i < 4; i++) {
+    const ringMat = mkMat(0xff3830, { e: 0xff2820, ei: 1.8, a: 0.72 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.45, 24), ringMat);
+    ring.rotation.x = -Math.PI / 2; ring.visible = false;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.52, 0), mkMat(0x4b4642, { r: 0.92 }));
+    rock.visible = false;
+    scene.add(ring, rock);
+    expVis.rockPool.push({ ring, ringMat, rock });
+  }
+}
+
+function updateExpansionVisuals(dt, t) {
+  const pz = state.puzzles;
+  if (!pz) return;
+
+  // Rune pillars & clue wall sequence demo (~0.9s per beat, 4 beats + 1 pause)
+  const litRunes = pz.rune.solved ? pz.rune.seq : pz.rune.seq.slice(0, pz.rune.progress);
+  for (let i = 0; i < expVis.runePillars.length; i++) {
+    const rp = expVis.runePillars[i];
+    const on = litRunes.includes(i);
+    rp.mat.emissiveIntensity = on ? 2.2 + 0.4 * Math.sin(t * 5 + i) : 0.22;
+    rp.sym.rotation.y = t * (on ? 1.8 : 0.5) + i;
+    rp.sym.position.y = (rp.sym.userData.baseY ?? 1.79) + Math.sin(t * 2.2 + i) * 0.035;
+  }
+  const beat = Math.floor(t / 0.9) % 5;
+  const activeRune = beat < 4 ? pz.rune.seq[beat] : -1;
+  for (let i = 0; i < expVis.runeClueGems.length; i++) {
+    const cg = expVis.runeClueGems[i];
+    const demo = pz.rune.solved || i === activeRune;
+    cg.mat.emissiveIntensity = demo ? 2.6 : 0.14;
+    const sc = demo ? 0.95 : 0.7;
+    cg.mesh.scale.setScalar(sc);
+  }
+
+  // Candles (height encodes order rank; flame shown when lit)
+  for (let i = 0; i < expVis.candles.length; i++) {
+    const cv = expVis.candles[i];
+    const rank = pz.candle.order.indexOf(i);
+    const h = 0.52 + (rank >= 0 ? rank : i) * 0.22;
+    cv.wax.scale.y = h;
+    cv.wax.position.y = 0.22 + h * 0.5;
+    const topY = 0.22 + h + 0.14;
+    const isLit = pz.candle.solved || pz.candle.lit.includes(i);
+    cv.flame.visible = isLit;
+    cv.halo.visible = isLit;
+    if (isLit) {
+      cv.flame.position.y = topY;
+      cv.halo.position.y = topY;
+      const fl = 0.9 + 0.16 * Math.sin(t * 14 + i * 2.3);
+      cv.flame.scale.set(1, fl, 1);
+      cv.flameMat.emissiveIntensity = 2.3 + 0.5 * Math.sin(t * 11 + i);
+    }
+  }
+
+  // Paintings
+  for (let i = 0; i < expVis.paintings.length; i++) {
+    const pv = expVis.paintings[i];
+    const targetRot = -(pz.painting.angles[i] || 0) * (Math.PI / 2);
+    pv.curRot = THREE.MathUtils.lerp(pv.curRot, targetRot, Math.min(1, dt * 8));
+    pv.art.rotation.z = pv.curRot;
+    const aligned = pz.painting.angles[i] === 0;
+    pv.frameMat.emissive.setHex(aligned ? 0x3dff9e : 0x000000);
+    pv.frameMat.emissiveIntensity = aligned ? 0.95 : 0;
+  }
+
+  // Clock dial & bell
+  if (expVis.clockHand) {
+    const hAng = -((pz.clock.hour % 12) * (Math.PI / 6));
+    expVis.clockHand.rotation.z = hAng;
+  }
+  for (const mk of expVis.clockMarks) {
+    const isTarget = mk.hour === pz.clock.target;
+    mk.mat.color.setHex(isTarget ? 0xffe484 : 0x8ea6cc);
+    mk.mat.emissive.setHex(isTarget ? 0xffc43a : 0x3a5580);
+    mk.mat.emissiveIntensity = isTarget ? 2.2 + 0.5 * Math.sin(t * 4) : 0.25;
+    mk.mesh.scale.setScalar(isTarget ? 1.45 : 1.0);
+  }
+  if (expVis.clockBell) {
+    expVis.clockBell.rotation.z = pz.clock.solved ? Math.sin(t * 3.5) * 0.22 : Math.sin(t * 1.1) * 0.03;
+  }
+
+  // Sluice valves
+  for (const [which, v] of Object.entries(expVis.valves)) {
+    if (!v) continue;
+    const goal = (3 - pz.sluice.level) * (which === 'drain' ? 1.4 : -1.4);
+    v.curRot = THREE.MathUtils.lerp(v.curRot, goal, Math.min(1, dt * 5));
+    v.wheel.rotation.z = v.curRot;
+  }
+
+  // Diaries
+  for (const [id, dv] of expVis.diaries) {
+    const taken = state.diaries.includes(id);
+    dv.mesh.visible = !taken;
+    if (!taken) {
+      dv.mesh.rotation.y = t * 1.1;
+      dv.mesh.position.y = dv.baseY + Math.sin(t * 2.4 + dv.mesh.position.x) * 0.08;
+    }
+  }
+
+  // Relics
+  for (const [pid, rv] of expVis.relics) {
+    const ready = pid === 'sluice' ? isWaterGateOpen(state) : pz[pid].solved;
+    const show = ready && !state.relics.includes(rv.relic);
+    rv.grp.visible = show;
+    if (show) {
+      rv.grp.rotation.y = t * 1.6;
+      rv.grp.position.y = rv.baseY + Math.sin(t * 2.8) * 0.1;
+    }
+  }
+
+  // Traps
+  for (const [id, tv] of expVis.traps) {
+    const trig = state.trapsTriggered.includes(id);
+    tv.slab.visible = !trig;
+    tv.c1.visible = !trig;
+    tv.c2.visible = !trig;
+    tv.hole.visible = trig;
+  }
+
+  // Rockfalls
+  const rocks = state.rocks || [];
+  for (let i = 0; i < expVis.rockPool.length; i++) {
+    const slot = expVis.rockPool[i];
+    const rk = rocks[i];
+    if (!rk) {
+      slot.ring.visible = false;
+      slot.rock.visible = false;
+      continue;
+    }
+    const tx = rk.x, tz = -rk.y;
+    slot.ring.visible = rk.t > 0;
+    if (rk.t > 0) {
+      slot.ring.position.set(tx, rk.z + 0.05, tz);
+      const pulse = 0.88 + 0.18 * Math.sin(t * 16);
+      slot.ring.scale.setScalar(pulse);
+      slot.ringMat.emissiveIntensity = 1.4 + 1.0 * Math.abs(Math.sin(t * 12));
+    }
+    slot.rock.visible = true;
+    const frac = rk.t > 0 ? clamp(1 - rk.t / ROCK_DELAY, 0, 1) : 1;
+    const fallY = rk.z + 0.45 + (1 - frac * frac) * 6.2;
+    slot.rock.position.set(tx, fallY, tz);
+    slot.rock.rotation.x = frac * 3.5;
+    slot.rock.rotation.z = frac * 2.1;
+  }
+}
+
+function buildBatch1Visuals() {
+  // Ornate gothic arched portals + recessed alcoves (replaces plain box-hut slabs)
+  for (const shrine of colliders.shrines || []) {
+    buildShrinePortal(shrine);
+  }
+  for (const m of MAGIC_DOORS) {
+    const grp = buildProcDoor('magic', m.hinge, { axis: 'x', dir: 1, len: m.len, h: m.h, t: 0.4 });
+    magicDoorVis.set(m.id, { grp, curRad: 0 });
+  }
+  const gear = (colliders.shrines || []).find((s) => s.tag === 'freeze_gear_gate');
+  if (gear) gearGateVis = { grp: buildProcDoor('gear', gear.door_hinge, { axis: gear.axis || 'x', dir: 1, len: gear.door_len, h: gear.door_h, t: 0.4 }), curRad: 0 };
+  // B1 water channel + thick standable ice slab when frozen
+  const wt = FREEZE_TARGETS[0];
+  const [ix0, iy0, ix1, iy1, iz] = wt.ice;
+  const wx = (ix0 + ix1) / 2, wz = -(iy0 + iy1) / 2;
+  const ww = ix1 - ix0, wd = iy1 - iy0;
+  const waterMat = mkMat(0x0d2842, { r: 0.12, m: 0.2, a: 0.86 });
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(ww, wd), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(wx, iz + 0.22, wz);
+  scene.add(water);
+  // Thick translucent ice-blue slab + glowing frost-crack edges
+  const iceGrp = new THREE.Group();
+  iceGrp.position.set(wx, iz, wz);
+  const iceSlabMat = mkMat(0x88dcff, { e: 0x3ba4ee, ei: 0.95, a: 0.78, r: 0.15, m: 0.15 });
+  const iceSlab = new THREE.Mesh(new THREE.BoxGeometry(ww, ICE_SLAB_HEIGHT, wd), iceSlabMat);
+  iceSlab.position.y = ICE_SLAB_HEIGHT / 2;
+  iceGrp.add(iceSlab);
+  const edgeMat = mkMat(0xd6f4ff, { e: 0x8be2ff, ei: 1.7, r: 0.2 });
+  for (const sz of [-wd / 2 + 0.04, wd / 2 - 0.04]) {
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.03, 0.06), edgeMat);
+    rim.position.set(0, ICE_SLAB_HEIGHT + 0.01, sz); iceGrp.add(rim);
+  }
+  for (let c = 0; c < 3; c++) {
+    const cr = new THREE.Mesh(new THREE.BoxGeometry(ww * 0.72, 0.02, 0.04), edgeMat);
+    cr.position.set((c - 1) * 0.28, ICE_SLAB_HEIGHT + 0.01, (c - 1) * 0.24);
+    cr.rotation.y = (c - 1) * 0.65 + 0.3;
+    iceGrp.add(cr);
+  }
+  iceGrp.visible = false;
+  scene.add(iceGrp);
+  iceVis = { water, waterMat, iceGrp, iceSlabMat, baseZ: iz };
+  buildExpansionVisuals();
+  // Crystals
+const crystalLights = [];
+  const cgeo = new THREE.OctahedronGeometry(0.28);
+  for (const c of CRYSTALS) {
+    const mat = mkMat(0x6fd0ff, { e: 0x4fb8ff, ei: 1.8, a: 0.85, r: 0.2 });
+    const mesh = new THREE.Mesh(cgeo, mat);
+    mesh.scale.set(0.8, 1.3, 0.8);
+    mesh.position.set(c.p[0], c.p[2] + 1.0, -c.p[1]);
+    const pl = new THREE.PointLight(0x6fd0ff, 0.9, 5, 2); mesh.add(pl);
+    crystalLights.push({ light: pl, mesh });
+    scene.add(mesh); crystalVis.set(c.id, mesh);
+  }
+  // Ghosts: tall gaunt spectre (~2.4m), elongated skull, hollow eye sockets + pinprick pupils, jagged tattered cloak, fading smoke trail
+  const gHeadGeo = new THREE.SphereGeometry(0.20, 14, 12);
+  const gCowlGeo = new THREE.CylinderGeometry(0.13, 0.25, 0.62, 10, 1, true);
+  const gTorsoGeo = new THREE.CylinderGeometry(0.21, 0.31, 1.16, 10, 2, true);
+  {
+    const tp = gTorsoGeo.attributes.position;
+    for (let vi = 0; vi < tp.count; vi++) {
+      const py = tp.getY(vi);
+      if (py < -0.3) tp.setY(vi, py + ((vi % 2 ? 0.12 : -0.14) + Math.sin(vi * 1.9) * 0.06));
+    }
+    gTorsoGeo.computeVertexNormals();
+  }
+  const gTatterGeo = new THREE.ConeGeometry(1, 1, 4, 1, true);
+  gTatterGeo.translate(0, 0.5, 0);
+  gTatterGeo.rotateX(Math.PI);
+  gTatterGeo.scale(1, 1, 0.18);
+  const gSocketGeo = new THREE.SphereGeometry(0.048, 10, 8);
+  const gPupilGeo = new THREE.SphereGeometry(0.011, 6, 6);
+  const gMouthGeo = new THREE.SphereGeometry(0.038, 8, 8);
+  const gWispGeo = new THREE.IcosahedronGeometry(1, 1);
+  const gVoidMat = new THREE.MeshBasicMaterial({ color: 0x040709 });
+  const gPupilMat = new THREE.MeshBasicMaterial({ color: 0x7e9699, transparent: true, opacity: 0.45 });
+  for (let i = 0; i < 3; i++) {
+    const grp = new THREE.Group();
+    const bm = new THREE.MeshStandardMaterial({
+      color: 0x9fb4b8,
+      emissive: 0x354a4e,
+      emissiveIntensity: 0.28,
+      transparent: true,
+      opacity: 0.44,
+      roughness: 0.78,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const head = new THREE.Mesh(gHeadGeo, bm);
+    head.scale.set(0.80, 1.52, 0.88);
+    head.position.set(0, 2.08, 0.02);
+    const cowl = new THREE.Mesh(gCowlGeo, bm);
+    cowl.scale.set(0.95, 1, 1.08);
+    cowl.position.set(0, 1.94, -0.03);
+    cowl.rotation.x = 0.10;
+    const torso = new THREE.Mesh(gTorsoGeo, bm);
+    torso.position.y = 1.25;
+    grp.add(head); grp.add(cowl); grp.add(torso);
+    for (const sx of [-0.068, 0.068]) {
+      const sock = new THREE.Mesh(gSocketGeo, gVoidMat);
+      sock.position.set(sx, 2.10, 0.162);
+      sock.scale.set(0.70, 1.48, 0.48);
+      sock.rotation.z = sx < 0 ? 0.16 : -0.16;
+      const pup = new THREE.Mesh(gPupilGeo, gPupilMat);
+      pup.position.set(sx, 2.10, 0.178);
+      grp.add(sock); grp.add(pup);
+    }
+    const mouth = new THREE.Mesh(gMouthGeo, gVoidMat);
+    mouth.position.set(0, 1.90, 0.166);
+    mouth.scale.set(0.32, 1.95, 0.42);
+    grp.add(mouth);
+    const tatters = [];
+    for (let k = 0; k < GHOST_TATTERS.length; k++) {
+      const [len, hw, flare] = GHOST_TATTERS[k];
+      const ang = (k / GHOST_TATTERS.length) * Math.PI * 2 + (k % 2) * 0.09;
+      const strip = new THREE.Mesh(gTatterGeo, bm);
+      strip.position.set(Math.sin(ang) * 0.28, 0.86, Math.cos(ang) * 0.28);
+      strip.rotation.order = 'YXZ';
+      strip.rotation.y = ang;
+      strip.rotation.x = -flare;
+      strip.scale.set(hw, len, 1);
+      grp.add(strip);
+      tatters.push(strip);
+    }
+    const wisps = [];
+    for (let k = 0; k < GHOST_WISPS.length; k++) {
+      const sp = GHOST_WISPS[k];
+      const wMat = new THREE.MeshStandardMaterial({
+        color: 0x899ea2,
+        emissive: 0x2a3c3f,
+        emissiveIntensity: 0.35,
+        transparent: true,
+        opacity: sp.op,
+        roughness: 0.92,
+        depthWrite: false,
+      });
+      const wm = new THREE.Mesh(gWispGeo, wMat);
+      wm.position.set(sp.x, sp.y, sp.z);
+      wm.scale.set(sp.sx, sp.sy, sp.sz);
+      grp.add(wm);
+      wisps.push({ mesh: wm, mat: wMat });
+    }
+    const light = new THREE.PointLight(0x6e8a8f, 0.75, 6, 2); light.position.y = 1.45; grp.add(light);
+    scene.add(grp); ghostVis.push({ grp, light, bm, wisps, tatters });
+  }
+}
+
+function resetBatch1Visuals() {
+  for (const d of procDoorObjs.values()) d.curRad = 0;
+  for (const d of magicDoorVis.values()) d.curRad = 0;
+  if (gearGateVis) gearGateVis.curRad = 0;
+}
+
+function updateBatch1Visuals(dt, t, instant) {
+  // Procedural secret doors 09-12
+  for (const [id, e] of procDoorObjs) {
+    const goal = state.openDoors.includes(id) ? e.targetRad : 0;
+    e.curRad = instant ? goal : THREE.MathUtils.lerp(e.curRad, goal, Math.min(1, dt * 4.5));
+    e.grp.rotation.y = e.curRad;
+  }
+  const rate = (n) => Math.min(1, dt * n);
+  for (const m of MAGIC_DOORS) {
+    const e = magicDoorVis.get(m.id); if (!e) continue;
+    const open = state.magicOpen.includes(m.id);
+    e.curRad = instant ? (open ? 1.48 : 0) : THREE.MathUtils.lerp(e.curRad, open ? 1.48 : 0, rate(3.5));
+    e.grp.rotation.y = e.curRad;
+    const pm = e.grp.userData.panel.material; pm.emissiveIntensity = 1.2 + 0.5 * Math.sin(t * 3 + m.p[0]);
+    pm.opacity = open ? 0.25 : 0.5;
+  }
+  const frozenGear = state.frozen.includes('gear_gate');
+  if (gearGateVis) {
+    gearGateVis.curRad = instant ? (frozenGear ? 1.48 : 0) : THREE.MathUtils.lerp(gearGateVis.curRad, frozenGear ? 1.48 : 0, rate(2.5));
+    gearGateVis.grp.rotation.y = gearGateVis.curRad;
+    const g = gearGateVis.grp.userData.gear;
+    if (g) { g.rotation.z = frozenGear ? 0 : t * 1.2; g.material.color.setHex(frozenGear ? 0x9fdcff : 0x8c7a52); g.material.emissive.setHex(frozenGear ? 0x4fa8e8 : 0x000000); g.material.emissiveIntensity = 0.8; }
+  }
+  if (iceVis) {
+    const fz = state.frozen.includes('b1_water_platform');
+    const lvl = state.puzzles ? state.puzzles.sluice.level : 3;
+    iceVis.iceGrp.visible = fz;
+    iceVis.water.visible = !fz && lvl > 0;
+    if (iceVis.water.visible) {
+      const targetY = iceVis.baseZ + 0.02 + lvl * 0.07;
+      iceVis.water.position.y = instant ? targetY : THREE.MathUtils.lerp(iceVis.water.position.y, targetY, rate(4));
+      iceVis.waterMat.opacity = 0.4 + lvl * 0.16;
+    }
+    if (fz) {
+      iceVis.iceSlabMat.emissiveIntensity = 0.85 + 0.25 * Math.sin(t * 2.5);
+    }
+  }
+  updateExpansionVisuals(dt, t);
+  // Crystals
+  for (const [id, mesh] of crystalVis) {
+    const taken = state.crystalsTaken.includes(id);
+    mesh.visible = !taken;
+    if (!taken) { mesh.rotation.y = t * 1.4; mesh.position.y += (Math.sin(t * 2 + mesh.position.x) * 0.0015); }
+  }
+  // Ghosts
+  let chasing = false;
+  for (let i = 0; i < ghostVis.length; i++) {
+    const g = state.ghosts[i], v = ghostVis[i]; if (!g) continue;
+    const isChase = g.mode === 'chase';
+    const stunFlick = g.stun > 0 ? (0.32 + 0.18 * Math.sin(t * 20)) : 1;
+    v.grp.position.set(g.x, g.z + 0.12 + Math.sin(t * 1.7 + i) * 0.10, -g.y);
+    v.grp.rotation.y = isChase ? Math.atan2(state.x - g.x, -(state.y - g.y)) : Math.sin(t * 0.5 + i) * 0.6;
+    v.grp.rotation.z = Math.sin(t * 2.1 + i * 2) * 0.045;
+    v.bm.opacity = 0.44 * stunFlick;
+    v.bm.emissive.setHex(isChase ? 0x6b3a3d : 0x354a4e);
+    v.light.color.setHex(isChase ? 0x825255 : 0x6e8a8f);
+    v.light.intensity = g.stun > 0 ? 0.2 : (isChase ? 0.9 : 0.75);
+    if (v.tatters) {
+      for (let k = 0; k < v.tatters.length; k++) {
+        v.tatters[k].rotation.x = -GHOST_TATTERS[k][2] - Math.sin(t * 2.5 + i * 1.3 + k * 0.95) * 0.07;
+      }
+    }
+    if (v.wisps) {
+      const wEm = isChase ? 0x4d2a2c : 0x2a3c3f;
+      for (let k = 0; k < v.wisps.length; k++) {
+        const w = v.wisps[k], sp = GHOST_WISPS[k], ph = t * 2.2 + i * 1.7 + k * 0.85;
+        w.mesh.position.x = sp.x + Math.sin(ph) * (0.035 + k * 0.014);
+        w.mesh.position.y = sp.y + Math.cos(ph * 0.85) * 0.028;
+        const pulse = 1 + 0.13 * Math.sin(ph * 1.25);
+        w.mesh.scale.set(sp.sx * pulse, sp.sy * (2 - pulse), sp.sz * pulse);
+        w.mat.emissive.setHex(wEm);
+        w.mat.opacity = sp.op * (0.86 + 0.14 * Math.sin(ph)) * stunFlick;
+      }
+    }
+    if (isChase) chasing = true;
+  }
+  if (chasing && !prevGhostChase) audio.play('ghost_wail');
+  prevGhostChase = chasing;
+  // Light orb (follows player, lights surroundings)
+  const orbOn = state.orbTimer > 0;
+  orbMesh.visible = orbOn;
+  if (orbOn) {
+    camera.getWorldDirection(tmpDir);
+    orbMesh.position.copy(camera.position).addScaledVector(tmpDir, 1.2); orbMesh.position.y += 0.35 + Math.sin(t * 3) * 0.05;
+    orbLight.position.copy(orbMesh.position);
+    const fade = Math.min(1, state.orbTimer / 3);
+    orbLight.intensity = 38 * fade;
+    const ud = orbMesh.userData;
+    if (ud && ud.halos) {
+      for (let k = 0; k < ud.halos.length; k++) {
+        const h = ud.halos[k], s = 1 + 0.07 * Math.sin(t * 2.6 + k * 1.1);
+        h.mesh.scale.setScalar(s);
+        h.mesh.material.opacity = h.baseOp * fade * (0.9 + 0.1 * Math.sin(t * 3.1 + k));
+      }
+      ud.motes.rotation.y = t * 0.42;
+      ud.motes.rotation.x = Math.sin(t * 0.27) * 0.24;
+      const attr = ud.motes.geometry.attributes.position, bp = ud.basePos;
+      for (let k = 0; k < ud.moteCount; k++) {
+        const i3 = k * 3, ph = t * 1.9 + k * 1.37;
+        const br = 1 + 0.09 * Math.sin(ph * 0.8);
+        attr.array[i3] = bp[i3] * br;
+        attr.array[i3 + 1] = bp[i3 + 1] * br + Math.sin(ph) * 0.03;
+        attr.array[i3 + 2] = bp[i3 + 2] * br;
+      }
+      attr.needsUpdate = true;
+      ud.motes.material.opacity = 0.85 * fade;
+    }
+  } else orbLight.intensity = 0;
+  // HUD
+  frostOverlayEl.style.opacity = String(state.frost.toFixed(3));
+  manaFillEl.style.width = (100 * state.mana / state.maxMana).toFixed(1) + '%';
+  hideIconEl.style.display = state.hidden ? 'block' : 'none';
+  spellBtns.forEach((b, i) => b.classList.toggle('sel', state.selectedSpell === i + 1));
+}
+
+function doCast() {
+  if (paused || state.completed || endingShown || resettingLoop || !gameStarted) return;
+  audio.unlock();
+  const r = castSpell(state, colliders);
+  if (r.sound) audio.play(r.sound);
+  if (!r.ok && r.reason === 'no_mana') {
+    const b = spellBtns[state.selectedSpell - 1];
+    b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash');
+  }
+}
+spellBtns.forEach((b, i) => {
+  for (const ev of ['pointerdown', 'mousedown', 'touchstart']) {
+    b.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+  }
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (state.selectedSpell === i + 1) doCast(); else selectSpell(state, i + 1);
+  });
+});
+
+// UI sync helpers
 function syncMuteIcons() {
   const icon = settings.muted ? SVG_SPEAKER_OFF : SVG_SPEAKER_ON;
   menuMuteBtn.innerHTML = icon;
@@ -463,17 +1734,52 @@ function syncMuteIcons() {
   setMuteBtn.classList.toggle('toggled', !settings.muted);
 }
 
+function syncDiffIcons() {
+  const isHard = settings.difficulty === 'hard';
+  const icon = isHard ? SVG_DIFF_HARD : SVG_DIFF_NORMAL;
+  menuDiffBtn.innerHTML = icon;
+  setDiffBtn.innerHTML = icon;
+  menuDiffBtn.classList.toggle('hard', isHard);
+  setDiffBtn.classList.toggle('hard', isHard);
+  menuDiffBtn.classList.toggle('toggled', !isHard);
+  setDiffBtn.classList.toggle('toggled', !isHard);
+}
+
 function syncTorchUI() {
-  flashlight.visible = torchOn;
+  flashlight.visible = torchOn && state.eventId !== 'blackout';
   hudTorchBtn.classList.toggle('active', torchOn);
   hudTorchRays.style.display = torchOn ? '' : 'none';
   setTorchDefBtn.classList.toggle('toggled', settings.flashlightDefault);
 }
 
-function syncClueBar() {
+const DIARY_CIRC = 87.96;
+function syncKnowledgeUI() {
   for (const id of CLUE_IDS) {
     const el = document.getElementById(`clue_${id}`);
     if (el) el.classList.toggle('found', state.clueNotes.includes(id));
+  }
+  SECRET_DOOR_IDS.forEach((id, i) => {
+    const el = document.getElementById(`sdot_${i}`);
+    if (el) el.classList.toggle('found', state.discoveredSecrets.includes(id));
+  });
+  KEY_IDS.forEach((id, i) => {
+    const el = document.getElementById(`hudKey_${i}`);
+    if (el) el.classList.toggle('held', state.keys.includes(id));
+  });
+  RELIC_IDS.forEach((id, i) => {
+    const has = (state.relics || []).includes(id);
+    const hudEl = document.getElementById(`hudRelic_${i}`);
+    if (hudEl) hudEl.classList.toggle('held', has);
+    const slotEl = document.getElementById(`relicSlot_${i}`);
+    if (slotEl) slotEl.classList.toggle('found', has);
+  });
+  DIARY_IDS.forEach((id, i) => {
+    const dotEl = document.getElementById(`ddot_${i}`);
+    if (dotEl) dotEl.classList.toggle('found', (state.diaries || []).includes(id));
+  });
+  if (hudDiaryArcEl) {
+    const frac = clamp((state.diaries || []).length / DIARY_COUNT, 0, 1);
+    hudDiaryArcEl.style.strokeDashoffset = String((DIARY_CIRC * (1 - frac)).toFixed(2));
   }
 }
 
@@ -481,8 +1787,9 @@ function syncSettingsControls() {
   volSlider.value = String(settings.volume);
   sensSlider.value = String(settings.sensitivity);
   syncMuteIcons();
+  syncDiffIcons();
   syncTorchUI();
-  syncClueBar();
+  syncKnowledgeUI();
 }
 syncSettingsControls();
 
@@ -495,39 +1802,83 @@ function setMobileVisible(vis) {
 
 function setPlayHudVisible(vis) {
   reticleEl.style.display = vis && !isTouchMode ? 'block' : 'none';
-  clockHudEl.style.display = vis ? 'block' : 'none';
+  clockHudEl.style.display = vis ? 'flex' : 'none';
   topIconsEl.style.display = vis ? 'flex' : 'none';
+  spellBarEl.style.display = vis ? 'flex' : 'none';
+  if (!vis) {
+    frostOverlayEl.style.opacity = '0';
+    sanityOverlayEl.style.opacity = '0';
+    sanityOverlayEl.classList.remove('pulse');
+    hideIconEl.style.display = 'none';
+  }
   setMobileVisible(vis);
   if (!vis) interactPromptEl.classList.remove('show');
 }
 
-// --- Load Colliders + GLB with Circular Ring Progress ---
+// --- Load Colliders + GLB with Circular Progress Ring ---
 const LOAD_CIRC = 502.65;
 function setLoadProgress(frac) {
-  const f = clamp(frac, 0, 1);
-  loadArc.style.strokeDashoffset = String(LOAD_CIRC * (1 - f));
+  const c = clamp(frac, 0, 1);
+  loadArc.style.strokeDashoffset = String(LOAD_CIRC * (1 - c));
+  if (loadPctEl) {
+    const pct = Math.round(c * 100);
+    loadPctEl.textContent = pct + '%';
+    loadPctEl.style.opacity = pct >= 100 ? '0' : '1';
+  }
 }
 
-function tuneMaterials(root) {
-  const seen = new Set();
+function tuneMaterialsAndCollectCullables(root) {
+  const seenMats = new Set();
+  const tmpPos = new THREE.Vector3();
+  const midGrey = new THREE.Color(0x808080);
+
   root.traverse((obj) => {
+    const name = obj.name || '';
+    if (name.startsWith('Furn_')) {
+      obj.getWorldPosition(tmpPos);
+      const isSmall = /chair|chest|alchemy|barrel|sconce/.test(name);
+      const maxD = isSmall ? 46 : 68;
+      cullFurnList.push({ obj, pos: tmpPos.clone(), maxDistSq: maxD * maxD });
+    } else if (/^(b2|b1|f1|f2|f3|f4|f5)\./.test(name)) {
+      const key = name.slice(0, 2);
+      if (cullFloorGroups[key]) cullFloorGroups[key].push(obj);
+    }
+
     if (!obj.isMesh) return;
-    const isDynamic = obj.name === 'Key' || obj.parent?.name === 'Key';
-    obj.castShadow = !isDynamic;
+    const isDynamic = /^(Key_|SecretDoor_|IronGate_|EscapeGate_)/.test(name) || /^(Key_|SecretDoor_|IronGate_|EscapeGate_)/.test(obj.parent?.name || '');
+    const isSmallProp = /^(Furn_|Prop_|Decor_|Candle_|Book_|Bottle_|Chair_|Table_|Chest_|Barrel_|Sconce_|Pot_|Vase_|Lamp_|Rug_|Frame_|Picture_|Scroll_|Crystal_)/i.test(name);
+    obj.castShadow = !isDynamic && !isSmallProp;
     obj.receiveShadow = true;
+
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     for (const m of mats) {
-      if (!m || seen.has(m)) continue;
-      seen.add(m);
-      if (/glow_fire|flame_outer|flame_inner/.test(m.name) && m.emissive) {
-        m.emissive.setRGB(1.0, 0.52, 0.16);
-        m.emissiveIntensity = 1.35;
-      } else if (/glow_flame|glow_lamp|glow_window/.test(m.name) && m.emissive) {
-        m.emissive.setRGB(1.0, 0.72, 0.32);
-        m.emissiveIntensity = 0.95;
-      } else if (/glow_moon/.test(m.name) && m.emissive) {
-        m.emissive.setRGB(0.68, 0.82, 1.0);
-        m.emissiveIntensity = 1.1;
+      if (!m || seenMats.has(m)) continue;
+      seenMats.add(m);
+      // Batch2: further lower stone-surface contrast (normalScale 0.42->0.20, bumpScale halved, color lerped 0.18 toward mid-grey)
+      if (/stone|slate|gravel/i.test(m.name || '')) {
+        if (m.normalScale) m.normalScale.multiplyScalar(0.20);
+        if (typeof m.bumpScale === 'number') m.bumpScale *= 0.5;
+        if (m.color) m.color.lerp(midGrey, 0.18);
+      }
+      if (/glow_candle|glow_flame|glow_ember/.test(m.name) && m.emissive) {
+        m.emissive.setRGB(1.0, 0.56, 0.18);
+        m.emissiveIntensity = 1.45;
+        candleMaterials.push(m);
+      } else if (/glow_magic_green/.test(m.name) && m.emissive) {
+        m.emissive.setRGB(0.24, 1.0, 0.56);
+        m.emissiveIntensity = 1.25;
+        magicGreenMaterials.push(m);
+      } else if (/glow_magic_purple/.test(m.name) && m.emissive) {
+        m.emissive.setRGB(0.68, 0.34, 1.0);
+        m.emissiveIntensity = 1.25;
+        magicPurpleMaterials.push(m);
+      } else if (/glow_portal/.test(m.name) && m.emissive) {
+        m.emissive.setRGB(0.35, 1.0, 0.85);
+        m.emissiveIntensity = 1.75;
+        magicGreenMaterials.push(m);
+      } else if (/glow_moon_win/.test(m.name) && m.emissive) {
+        m.emissive.setRGB(0.55, 0.72, 1.0);
+        m.emissiveIntensity = 0.85;
       }
     }
   });
@@ -538,51 +1889,105 @@ async function loadAssets() {
   const loader = new GLTFLoader();
   const gltfPromise = new Promise((resolve, reject) => {
     loader.load(
-      './slice.glb',
+      './full.glb',
       (gltf) => resolve(gltf),
       (ev) => {
-        if (ev.total > 0) setLoadProgress(0.1 + 0.9 * (ev.loaded / ev.total));
+        if (ev.total > 0) setLoadProgress(0.08 + 0.9 * (ev.loaded / ev.total));
       },
       (err) => reject(err)
     );
   });
 
-  setLoadProgress(0.08);
+  setLoadProgress(0.06);
   const [colData, gltf] = await Promise.all([collidersPromise, gltfPromise]);
   colliders = colData;
-  tuneMaterials(gltf.scene);
   scene.add(gltf.scene);
+  gltf.scene.updateMatrixWorld(true);
+  tuneMaterialsAndCollectCullables(gltf.scene);
 
-  secretDoorObj = gltf.scene.getObjectByName('SecretDoor');
-  keyObj = gltf.scene.getObjectByName('Key');
-  ironGateObj = gltf.scene.getObjectByName('IronGate');
-
-  if (keyObj) {
-    keyBaseY = keyObj.position.y;
-    keyObj.traverse((n) => {
-      if (n.isMesh && n.material) {
-        const cloned = n.material.clone();
-        if (cloned.emissive) {
-          cloned.emissive.setHex(0xffb444);
-          cloned.emissiveIntensity = 0.6;
-        }
-        n.material = cloned;
-        keyMaterials.push(cloned);
-      }
-    });
+  const inter = colliders.interact || {};
+  for (const id of SECRET_DOOR_IDS) {
+    const obj = gltf.scene.getObjectByName(id);
+    if (obj) {
+      const deg = inter[id]?.open_rot_z_deg ?? -85;
+      doorObjs.set(id, { obj, targetRad: (deg * Math.PI) / 180, curRad: 0 });
+    } else if (inter[id]?.procedural) {
+      const sp = inter[id];
+      const grp = buildProcDoor(sp.kind, sp.hinge, sp.procedural);
+      procDoorObjs.set(id, { grp, targetRad: (sp.open_rot_z_deg * Math.PI) / 180, curRad: 0 });
+    }
   }
+  buildBatch1Visuals();
+
+  for (const id of KEY_IDS) {
+    const obj = gltf.scene.getObjectByName(id);
+    if (obj) {
+      const mats = [];
+      obj.traverse((n) => {
+        if (n.isMesh && n.material) {
+          const cloned = n.material.clone();
+          if (cloned.emissive) {
+            cloned.emissive.setHex(0xffbe55);
+            cloned.emissiveIntensity = 0.75;
+          }
+          n.material = cloned;
+          mats.push(cloned);
+        }
+      });
+      keyObjs.set(id, { obj, baseY: obj.position.y, mats });
+    }
+  }
+
+  ironGateObj = gltf.scene.getObjectByName('IronGate_B1');
+  escapeGateObj = gltf.scene.getObjectByName('EscapeGate_B2');
 
   setLoadProgress(1.0);
   assetsReady = true;
   startBtn.disabled = false;
   syncCameraAndObjects(0, true);
+  updateDistanceCulling();
   renderer.render(scene, camera);
 }
 loadAssets();
 
-// --- Menu / Pause / Pointer Lock Flow ---
+// --- Performance: distance hiding & floor band culling ---
+let lastCullX = 9999, lastCullY = 9999, lastCullZ = 9999;
+function updateDistanceCulling() {
+  const cx = camera.position.x;
+  const cy = camera.position.y;
+  const cz = camera.position.z;
+  if (Math.abs(cx - lastCullX) < 1.2 && Math.abs(cy - lastCullY) < 0.8 && Math.abs(cz - lastCullZ) < 1.2) return;
+  lastCullX = cx; lastCullY = cy; lastCullZ = cz;
+
+  const pz = state.z;
+  const outdoors = state.y < -10 || state.y > 50 || pz >= 21.0;
+
+  // Hide deep underground meshes when outdoors or high up; show adjacent floor bands
+  for (const obj of cullFloorGroups.b2) obj.visible = pz < -1.5;
+  for (const obj of cullFloorGroups.b1) obj.visible = pz < 3.5;
+  for (const obj of cullFloorGroups.f1) obj.visible = outdoors || (pz > -6.0 && pz < 10.5);
+  for (const obj of cullFloorGroups.f2) obj.visible = outdoors || (pz > -1.0 && pz < 15.0);
+  for (const obj of cullFloorGroups.f3) obj.visible = outdoors || (pz > 3.5 && pz < 19.5);
+  for (const obj of cullFloorGroups.f4) obj.visible = outdoors || (pz > 8.5 && pz < 26.0);
+  for (const obj of cullFloorGroups.f5) obj.visible = outdoors || pz > 12.5;
+
+  // Distance-hide furniture instances
+  for (let i = 0; i < cullFurnList.length; i++) {
+    const item = cullFurnList[i];
+    const dy = Math.abs(item.pos.y - cy);
+    if (dy > 11.5 && !outdoors) {
+      item.obj.visible = false;
+      continue;
+    }
+    const dx = item.pos.x - cx;
+    const dz = item.pos.z - cz;
+    item.obj.visible = (dx * dx + dy * dy + dz * dz) <= item.maxDistSq;
+  }
+}
+
+// --- Menu / Pause / Pointer Lock ---
 function enterPlay() {
-  if (!assetsReady || state.completed || resettingLoop) return;
+  if (!assetsReady || state.completed || endingShown || resettingLoop) return;
   audio.unlock();
   gameStarted = true;
   paused = false;
@@ -598,9 +2003,9 @@ function enterPlay() {
 }
 
 function openPauseMenu(showSettings = false) {
-  if (!gameStarted || state.completed) return;
+  if (!gameStarted || state.completed || endingShown) return;
   paused = true;
-  syncClueBar();
+  syncKnowledgeUI();
   setPlayHudVisible(false);
   pauseOverlay.classList.remove('hidden');
   if (showSettings) {
@@ -610,17 +2015,16 @@ function openPauseMenu(showSettings = false) {
     pauseMainRow.style.display = 'flex';
     settingsPanel.classList.remove('open');
   }
-  if (document.pointerLockElement) {
-    document.exitPointerLock?.();
-  }
+  if (document.pointerLockElement) document.exitPointerLock?.();
 }
 
 startBtn.addEventListener('click', () => enterPlay());
 resumeBtn.addEventListener('click', () => enterPlay());
-hudPauseBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  openPauseMenu(false);
-});
+for (const ev of ['pointerdown', 'mousedown', 'touchstart']) {
+  hudPauseBtn.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+  hudTorchBtn.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+}
+hudPauseBtn.addEventListener('click', (e) => { e.stopPropagation(); openPauseMenu(false); });
 
 menuSettingsBtn.addEventListener('click', () => {
   audio.unlock();
@@ -628,7 +2032,7 @@ menuSettingsBtn.addEventListener('click', () => {
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.remove('hidden');
   pauseMainRow.style.display = 'none';
-  syncClueBar();
+  syncKnowledgeUI();
   settingsPanel.classList.add('open');
 });
 
@@ -659,6 +2063,14 @@ menuMuteBtn.addEventListener('click', toggleMute);
 pauseMuteBtn.addEventListener('click', toggleMute);
 setMuteBtn.addEventListener('click', toggleMute);
 
+function toggleDifficulty() {
+  settings.difficulty = settings.difficulty === 'hard' ? 'normal' : 'hard';
+  syncDiffIcons();
+  persistAll();
+}
+menuDiffBtn.addEventListener('click', toggleDifficulty);
+setDiffBtn.addEventListener('click', toggleDifficulty);
+
 volSlider.addEventListener('input', () => {
   audio.unlock();
   settings.volume = parseFloat(volSlider.value);
@@ -675,11 +2087,7 @@ function toggleFlashlight() {
   torchOn = !torchOn;
   syncTorchUI();
 }
-
-hudTorchBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  toggleFlashlight();
-});
+hudTorchBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFlashlight(); });
 
 setTorchDefBtn.addEventListener('click', () => {
   settings.flashlightDefault = !settings.flashlightDefault;
@@ -688,51 +2096,103 @@ setTorchDefBtn.addEventListener('click', () => {
   persistAll();
 });
 
+function showEndingScreen(endingOverride = null) {
+  const s = computeSettlement(state);
+  const ending = endingOverride || s.ending || 'normal';
+  victoryOverlay.classList.remove('ending-true', 'ending-bad');
+  if (ending === 'true') victoryOverlay.classList.add('ending-true');
+  else if (ending === 'bad') victoryOverlay.classList.add('ending-bad');
+
+  crestNormalEl.style.display = ending === 'normal' ? '' : 'none';
+  crestTrueEl.style.display = ending === 'true' ? '' : 'none';
+  crestBadEl.style.display = ending === 'bad' ? '' : 'none';
+
+  ratingCrestEl.className = `rate-${s.rating}`;
+  for (const [k, el] of Object.entries(rateSvgs)) {
+    if (el) el.style.display = k === s.rating ? '' : 'none';
+  }
+  statLoopsEl.textContent = String(s.loops);
+  const mins = Math.floor(s.totalTime / 60);
+  const secs = s.totalTime % 60;
+  statTimeEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  statRateEl.textContent = `${s.collectRate}%`;
+  for (const [k, el] of Object.entries(achSlots)) {
+    if (el) el.classList.toggle('unlocked', Boolean(s.achievements[k]));
+  }
+
+  audio.play(ending === 'true' ? 'ending_true' : ending === 'bad' ? 'ending_bad' : 'victory');
+  setPlayHudVisible(false);
+  victoryOverlay.classList.remove('hidden');
+  if (document.pointerLockElement) document.exitPointerLock?.();
+}
+
 function triggerLoopReset(resumeAfter = true) {
   if (resettingLoop) return;
   resettingLoop = true;
   audio.unlock();
   audio.play('bell');
   fadeCurtain.classList.add('dark');
+  fadeCurtainDarkSince = performance.now();
   pauseOverlay.classList.add('hidden');
   victoryOverlay.classList.add('hidden');
 
   setTimeout(() => {
-    resetLoop(state);
-    torchOn = Boolean(settings.flashlightDefault);
-    syncTorchUI();
-    secretDoorCurRot = 0;
-    ironGateCurRot = 0;
-    persistAll();
-    syncCameraAndObjects(0, true);
-    fadeCurtain.classList.remove('dark');
-    resettingLoop = false;
-    if (resumeAfter) {
-      enterPlay();
+    try {
+      resetLoop(state);
+      endingShown = false;
+      eventWarnPlayed = false;
+      screenShake = 0;
+      collapseFlash = 0;
+      whisperTimer = 4.0;
+      torchOn = Boolean(settings.flashlightDefault);
+      syncTorchUI();
+      syncKnowledgeUI();
+      for (const d of doorObjs.values()) d.curRad = 0;
+      resetBatch1Visuals();
+      prevGhostChase = false;
+      ironGateCurRad = 0;
+      escapeGateCurRad = 0;
+      persistAll();
+      syncCameraAndObjects(0, true);
+      updateDistanceCulling();
+      updateLightCulling(performance.now(), true);
+    } catch (err) {
+      console.error('triggerLoopReset error:', err);
+    } finally {
+      fadeCurtain.classList.remove('dark');
+      fadeCurtainDarkSince = 0;
+      resettingLoop = false;
     }
+    if (resumeAfter) enterPlay();
   }, 680);
 }
 
 restartLoopBtn.addEventListener('click', () => triggerLoopReset(true));
-victoryRestartBtn.addEventListener('click', () => triggerLoopReset(true));
+victoryRestartBtn.addEventListener('click', () => {
+  if (state.ending === 'bad' || computeEnding(state) === 'bad') {
+    acknowledgeEnding(state);
+    persistAll();
+  }
+  triggerLoopReset(true);
+});
 
 document.addEventListener('pointerlockchange', () => {
-  if (!isTouchMode && gameStarted && !state.completed && !resettingLoop) {
+  if (!isTouchMode && gameStarted && !state.completed && !endingShown && !resettingLoop) {
     if (document.pointerLockElement !== renderer.domElement && !paused) {
       openPauseMenu(false);
     }
   }
 });
 
-// --- Keyboard & Mouse Input ---
+// --- Keyboard & Mouse ---
 const keys = new Set();
 window.addEventListener('keydown', (e) => {
   keys.add(e.code);
-  if (e.code === 'KeyF' && gameStarted && !paused) {
-    toggleFlashlight();
-  } else if (e.code === 'KeyE' && gameStarted && !paused) {
-    handleInteract();
-  } else if (e.code === 'Escape' && gameStarted && !state.completed) {
+  if (e.code === 'KeyF' && gameStarted && !paused) toggleFlashlight();
+  else if (e.code === 'KeyE' && gameStarted && !paused) handleInteract();
+  else if (e.code === 'KeyQ' && gameStarted && !paused) doCast();
+  else if ((e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') && gameStarted && !paused) selectSpell(state, Number(e.code.slice(5)));
+  else if (e.code === 'Escape' && gameStarted && !state.completed && !endingShown) {
     if (paused) enterPlay();
     else openPauseMenu(false);
   }
@@ -752,12 +2212,9 @@ renderer.domElement.addEventListener('click', () => {
   }
 });
 
-// --- Mobile Touch Controls (Left Virtual Joystick + Right Drag Look + Icon Buttons) ---
+// --- Mobile Touch Controls (untested on physical devices) ---
 const touchMove = { forward: 0, right: 0, sprint: false };
-let joyId = null;
-let lookId = null;
-let lookLastX = 0;
-let lookLastY = 0;
+let joyId = null, lookId = null, lookLastX = 0, lookLastY = 0;
 
 window.addEventListener('touchstart', () => {
   if (!isTouchMode) {
@@ -801,10 +2258,7 @@ function updateJoystick(t) {
   let dx = t.clientX - cx;
   let dy = t.clientY - cy;
   const d = Math.hypot(dx, dy);
-  if (d > maxR) {
-    dx = (dx / d) * maxR;
-    dy = (dy / d) * maxR;
-  }
+  if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
   stickEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
   touchMove.right = dx / maxR;
   touchMove.forward = -dy / maxR;
@@ -835,115 +2289,171 @@ touchLookEl.addEventListener('touchmove', (e) => {
 }, { passive: false });
 
 function endLook(e) {
-  for (const t of e.changedTouches) {
-    if (t.identifier === lookId) lookId = null;
-  }
+  for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null;
 }
 touchLookEl.addEventListener('touchend', endLook);
 touchLookEl.addEventListener('touchcancel', endLook);
 
-mobInteractBtn.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  handleInteract();
-}, { passive: false });
+mobInteractBtn.addEventListener('touchstart', (e) => { e.preventDefault(); handleInteract(); }, { passive: false });
 mobInteractBtn.addEventListener('click', () => handleInteract());
-
-mobSprintBtn.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  touchMove.sprint = true;
-  mobSprintBtn.classList.add('active');
-}, { passive: false });
-function endSprint() {
-  touchMove.sprint = false;
-  mobSprintBtn.classList.remove('active');
-}
+mobSprintBtn.addEventListener('touchstart', (e) => { e.preventDefault(); touchMove.sprint = true; mobSprintBtn.classList.add('active'); }, { passive: false });
+function endSprint() { touchMove.sprint = false; mobSprintBtn.classList.remove('active'); }
 mobSprintBtn.addEventListener('touchend', endSprint);
 mobSprintBtn.addEventListener('touchcancel', endSprint);
 
 // --- Interaction Execution ---
 function handleInteract() {
-  if (paused || state.completed || resettingLoop) return;
+  if (paused || state.completed || endingShown || resettingLoop) return;
   audio.unlock();
+  const ex = interactExpansion(state);
+  if (ex.handled) {
+    if (ex.sound) audio.play(ex.sound);
+    persistAll();
+    syncKnowledgeUI();
+    return;
+  }
   const res = interact(state, colliders);
   if (res.sound) audio.play(res.sound);
   if (res.id) {
     persistAll();
-    syncClueBar();
+    syncKnowledgeUI();
   }
-  if (!res.ok && res.reason === 'no_key') {
+  if (!res.ok && res.reason === 'missing_keys') {
     interactPromptEl.classList.remove('shake');
     void interactPromptEl.offsetWidth;
     interactPromptEl.classList.add('shake');
   }
 }
 
-// --- Coordinate Transform & Dynamic Scene Sync ---
+// --- Camera & Dynamic Objects Sync ---
 const tmpDir = new THREE.Vector3();
 function syncCameraAndObjects(dt, instant = false) {
-  // Modelling (X, Y, Z) -> Three (x=X, y=Z, z=-Y)
-  camera.position.set(state.x, state.z + EYE_HEIGHT, -state.y);
+  // Modelling (X east, Y north, Z up) -> Three.js (x=X, y=Z, z=-Y)
+  if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+  if (collapseFlash > 0) collapseFlash = Math.max(0, collapseFlash - dt);
+  const shakeAmp = screenShake > 0 ? screenShake * 0.14 : 0;
+  const sx = shakeAmp ? (Math.random() * 2 - 1) * shakeAmp : 0;
+  const sy = shakeAmp ? (Math.random() * 2 - 1) * shakeAmp : 0;
+  camera.position.set(state.x + sx, state.z + EYE_HEIGHT + sy, -state.y);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = state.yaw;
   camera.rotation.x = state.pitch;
 
-  if (torchOn) {
+  const isBlackout = state.eventId === 'blackout';
+  scene.fog.density = state.eventId === 'fog' ? 0.032 : 0.0115;
+
+  const effTorch = torchOn && !isBlackout;
+  flashlight.visible = effTorch;
+  if (effTorch) {
     camera.getWorldDirection(tmpDir);
     flashlight.position.copy(camera.position).addScaledVector(tmpDir, 0.22);
     flashlight.position.y -= 0.1;
-    flashlight.target.position.copy(camera.position).addScaledVector(tmpDir, 18);
+    flashlight.target.position.copy(camera.position).addScaledVector(tmpDir, 22);
     flashlight.target.updateMatrixWorld();
   }
 
-  // SecretDoor (-90deg around Z in modelling = -pi/2 around Y in Three)
-  if (secretDoorObj) {
-    const targetRot = state.secretDoorOpen ? -Math.PI * 0.5 : 0;
-    secretDoorCurRot = instant
-      ? targetRot
-      : THREE.MathUtils.lerp(secretDoorCurRot, targetRot, Math.min(1, dt * 4.5));
-    secretDoorObj.rotation.y = secretDoorCurRot;
+  // Secret doors SecretDoor_01..08
+  for (const [id, entry] of doorObjs) {
+    const goal = state.openDoors.includes(id) ? entry.targetRad : 0;
+    entry.curRad = instant ? goal : THREE.MathUtils.lerp(entry.curRad, goal, Math.min(1, dt * 4.5));
+    entry.obj.rotation.y = entry.curRad;
   }
 
-  // Key visibility + subtle pulse & float
-  if (keyObj) {
-    keyObj.visible = !state.hasKey;
-    if (keyObj.visible) {
-      const t = performance.now() * 0.001;
-      keyObj.position.y = keyBaseY + Math.sin(t * 2.4) * 0.028;
-      keyObj.rotation.y = t * 0.7;
-      const pulse = 0.5 + 0.38 * Math.sin(t * 3.2);
-      for (const m of keyMaterials) m.emissiveIntensity = pulse;
+  // 3 Keys float + pulse
+  const t = performance.now() * 0.001;
+  for (const [id, entry] of keyObjs) {
+    const visible = !state.keys.includes(id);
+    entry.obj.visible = visible;
+    if (visible) {
+      entry.obj.position.y = entry.baseY + Math.sin(t * 2.5) * 0.04;
+      entry.obj.rotation.y = t * 0.75;
+      const pulse = 0.55 + 0.42 * Math.sin(t * 3.4);
+      for (const m of entry.mats) m.emissiveIntensity = pulse;
     }
   }
-  hudKeyBadgeEl.style.display = state.hasKey ? 'flex' : 'none';
 
-  // IronGate (+90deg around Z in modelling = +pi/2 around Y in Three, plus locked rattle)
+  // IronGate_B1 & EscapeGate_B2
   if (ironGateObj) {
-    const targetRot = state.ironGateOpen ? Math.PI * 0.5 : 0;
-    ironGateCurRot = instant
-      ? targetRot
-      : THREE.MathUtils.lerp(ironGateCurRot, targetRot, Math.min(1, dt * 4.2));
+    const deg = colliders.interact?.IronGate_B1?.open_rot_z_deg ?? -90;
+    const goal = state.ironGateB1Open ? (deg * Math.PI) / 180 : 0;
+    ironGateCurRad = instant ? goal : THREE.MathUtils.lerp(ironGateCurRad, goal, Math.min(1, dt * 4.2));
+    ironGateObj.rotation.y = ironGateCurRad;
+  }
+  if (escapeGateObj) {
+    const deg = colliders.interact?.EscapeGate_B2?.open_rot_z_deg ?? 90;
+    const goal = state.escapeGateB2Open ? (deg * Math.PI) / 180 : 0;
+    escapeGateCurRad = instant ? goal : THREE.MathUtils.lerp(escapeGateCurRad, goal, Math.min(1, dt * 3.8));
     const shake = state.gateShakeTimer > 0
-      ? Math.sin(performance.now() * 0.055) * 0.038 * (state.gateShakeTimer / 0.45)
+      ? Math.sin(performance.now() * 0.055) * 0.04 * (state.gateShakeTimer / 0.45)
       : 0;
-    ironGateObj.rotation.y = ironGateCurRot + shake;
+    escapeGateObj.rotation.y = escapeGateCurRad + shake;
   }
 
-  // Subtle hearth light flicker (index 2 = Hall Fireplace, index 3 = Study)
-  const nowS = performance.now() * 0.001;
-  if (warmLights[2]) warmLights[2].intensity = 21 + Math.sin(nowS * 9.3) * 2.2 + Math.cos(nowS * 15.1) * 1.4;
-  if (warmLights[3]) warmLights[3].intensity = 17.5 + Math.sin(nowS * 7.7) * 1.3;
+  // Candle flicker & eerie green/purple window pulse (dimmed during blackout event)
+  const lightMul = isBlackout ? 0.2 : 1.0;
+  const candleWave = Math.sin(t * 9.7) * 0.14 + Math.cos(t * 16.3) * 0.09;
+  for (let i = 0; i < candleMaterials.length; i++) {
+    candleMaterials[i].emissiveIntensity = (1.4 + candleWave) * lightMul;
+  }
+  const greenWave = 1.2 + 0.25 * Math.sin(t * 1.9);
+  for (let i = 0; i < magicGreenMaterials.length; i++) {
+    magicGreenMaterials[i].emissiveIntensity = greenWave;
+  }
+  const purpleWave = 1.2 + 0.25 * Math.cos(t * 1.6);
+  for (let i = 0; i < magicPurpleMaterials.length; i++) {
+    magicPurpleMaterials[i].emissiveIntensity = purpleWave;
+  }
+
+  updateBatch1Visuals(dt, t, instant);
+
+  for (let i = 0; i < accentLights.length; i++) {
+    const al = accentLights[i];
+    al.light.intensity = (al.base + Math.sin(t * (4.1 + i * 1.3)) * al.flicker) * lightMul;
+  }
 }
 
 const CLOCK_CIRC = 144.51;
+const STAMINA_CIRC = 179.07;
+const SANITY_CIRC = 113.10;
 function updateHudAndPrompts() {
-  const frac = clamp(state.loopTime / LOOP_DURATION, 0, 1);
+  const dur = getEffectiveLoopDuration(state, getLoopDuration(settings));
+  const frac = clamp(state.loopTime / dur, 0, 1);
   clockArcEl.style.strokeDashoffset = String(CLOCK_CIRC * frac);
-  clockHandEl.setAttribute('transform', `rotate(${(frac * 360).toFixed(1)} 32 32)`);
-  if (frac > 0.83) clockArcEl.setAttribute('stroke', '#ee6660');
-  else if (frac > 0.65) clockArcEl.setAttribute('stroke', '#f2b85b');
-  else clockArcEl.setAttribute('stroke', '#bcd6ff');
+  clockHandEl.setAttribute('transform', `rotate(${(frac * 360).toFixed(1)} 34 34)`);
+  if (frac > 0.83) clockArcEl.setAttribute('stroke', '#ff645e');
+  else if (frac > 0.62) clockArcEl.setAttribute('stroke', '#f2b85b');
+  else clockArcEl.setAttribute('stroke', '#8df0c4');
 
-  const near = getNearbyInteractable(state, colliders);
+  // Stamina ring
+  if (staminaArcEl) {
+    staminaArcEl.style.strokeDashoffset = String((STAMINA_CIRC * (1 - clamp(state.stamina, 0, 1))).toFixed(2));
+    staminaArcEl.classList.toggle('exhausted', Boolean(state.exhausted));
+  }
+
+  // Sanity ring + overlay
+  const sanFrac = clamp((state.sanity ?? 100) / 100, 0, 1);
+  if (sanityArcEl) {
+    sanityArcEl.style.strokeDashoffset = String((SANITY_CIRC * (1 - sanFrac)).toFixed(2));
+  }
+  if (sanityPupilEl) {
+    sanityPupilEl.setAttribute('r', String((1.8 + sanFrac * 1.6).toFixed(2)));
+  }
+  const lowSan = state.sanity < 50 ? clamp((50 - state.sanity) / 50, 0, 1) * 0.78 : 0;
+  const ovOp = Math.max(lowSan, collapseFlash > 0 ? 0.85 : 0);
+  sanityOverlayEl.style.opacity = ovOp.toFixed(3);
+  sanityOverlayEl.classList.toggle('pulse', state.sanity < 30 || collapseFlash > 0);
+
+  // Random loop event badge
+  if (eventHudEl) {
+    for (const [k, el] of Object.entries(eventIcons)) {
+      if (el) el.style.display = k === state.eventId ? 'block' : 'none';
+    }
+    eventHudEl.classList.toggle('warn', (state.eventWarn || 0) > 0);
+  }
+
+  const nearBase = getNearbyInteractable(state, colliders);
+  const nearExp = getNearbyExpansion(state);
+  const near = nearExp && (!nearBase || nearExp.dist <= nearBase.dist) ? nearExp : nearBase;
   if (near) {
     for (const [k, el] of Object.entries(promptSvgs)) {
       el.style.display = k === near.icon ? 'block' : 'none';
@@ -956,6 +2466,46 @@ function updateHudAndPrompts() {
   }
 }
 
+// --- Light distance culling (cap <= 6 dynamic point lights + flashlight/orb <= 8 total) ---
+const MAX_ACTIVE_POINT_LIGHTS = 6;
+let lastLightCullMs = 0;
+const _tmpLightPos = new THREE.Vector3();
+function updateLightCulling(now, force = false) {
+  if (!force && now - lastLightCullMs < 120) return;
+  lastLightCullMs = now;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  const candidates = [];
+  for (let i = 0; i < accentLights.length; i++) {
+    const al = accentLights[i];
+    const dx = al.pos[0] - cx, dy = al.pos[1] - cy, dz = al.pos[2] - cz;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    const maxD = al.dist * 1.45;
+    if (d2 <= maxD * maxD) candidates.push({ light: al.light, d2 });
+    else al.light.visible = false;
+  }
+  for (let i = 0; i < crystalLights.length; i++) {
+    const c = crystalLights[i];
+    if (!c.mesh.visible) { c.light.visible = false; continue; }
+    c.mesh.getWorldPosition(_tmpLightPos);
+    const dx = _tmpLightPos.x - cx, dy = _tmpLightPos.y - cy, dz = _tmpLightPos.z - cz;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 <= 1024) candidates.push({ light: c.light, d2 });
+    else c.light.visible = false;
+  }
+  for (let i = 0; i < ghostVis.length; i++) {
+    const g = ghostVis[i];
+    if (!g.grp.visible) { g.light.visible = false; continue; }
+    const dx = g.grp.position.x - cx, dy = g.grp.position.y - cy, dz = g.grp.position.z - cz;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 <= 1024) candidates.push({ light: g.light, d2 });
+    else g.light.visible = false;
+  }
+  candidates.sort((a, b) => a.d2 - b.d2);
+  for (let i = 0; i < candidates.length; i++) {
+    candidates[i].light.visible = i < MAX_ACTIVE_POINT_LIGHTS;
+  }
+}
+
 // --- Main Loop ---
 let lastTime = performance.now();
 let stepAccum = 0;
@@ -965,24 +2515,51 @@ function animate(now) {
   const dt = Math.min((now - lastTime) * 0.001, 0.08);
   lastTime = now;
 
-  if (assetsReady && gameStarted && !paused && !resettingLoop && !state.completed) {
+  // Watchdog: force-clear fadeCurtain if stuck dark for > 2s
+  if (fadeCurtain.classList.contains('dark')) {
+    if (!fadeCurtainDarkSince) fadeCurtainDarkSince = now;
+    else if (now - fadeCurtainDarkSince > 2000) {
+      fadeCurtain.classList.remove('dark');
+      fadeCurtainDarkSince = 0;
+      resettingLoop = false;
+    }
+  } else {
+    fadeCurtainDarkSince = 0;
+  }
+  updateLightCulling(now);
+
+  if (assetsReady && gameStarted && !paused && !resettingLoop && !state.completed && !endingShown) {
+    if (!eventWarnPlayed && state.eventId) {
+      eventWarnPlayed = true;
+      audio.play('event_warn');
+    }
+
     let fwd = touchMove.forward;
     let right = touchMove.right;
     if (keys.has('KeyW') || keys.has('ArrowUp')) fwd += 1;
     if (keys.has('KeyS') || keys.has('ArrowDown')) fwd -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
-    const sprint = touchMove.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const sprintKey = touchMove.sprint || keys.has('ShiftLeft') || keys.has('ShiftRight');
+    const hasMove = Math.abs(fwd) > 0.01 || Math.abs(right) > 0.01;
+    const sprinting = sprintKey && hasMove && !state.exhausted;
+    const effDur = getEffectiveLoopDuration(state, getLoopDuration(settings));
 
-    const tick = stepPlayerInput(state, colliders, dt, { forward: fwd, right, sprint });
+    const tick = stepPlayerInput(
+      state,
+      colliders,
+      dt,
+      { forward: fwd, right, sprint: sprintKey, useStamina: true },
+      effDur
+    );
     if (tick.clueAdded) {
       persistAll();
-      syncClueBar();
+      syncKnowledgeUI();
     }
 
     if (tick.movedDist > 0.001) {
       stepAccum += tick.movedDist;
-      const stride = sprint ? 1.85 : 1.45;
+      const stride = sprinting ? 2.0 : 1.5;
       if (stepAccum >= stride) {
         stepAccum %= stride;
         audio.play('footstep', { isWood: state.z > 4.2 });
@@ -991,12 +2568,66 @@ function animate(now) {
 
     audio.updateSpatial(dt, [state.x, state.y, state.z]);
 
+    const w = stepWorld(state, dt, { torchOn, sprinting });
+    if (w.picked.length) audio.play('crystal');
+
+    // Process expansion events (diary, relic, trap, rockfall, collapse)
+    for (const ev of w.events || []) {
+      if (ev.type === 'diary') {
+        audio.play('diary');
+        persistAll();
+        syncKnowledgeUI();
+        if (hudDiaryWrapEl) { hudDiaryWrapEl.classList.remove('pop'); void hudDiaryWrapEl.offsetWidth; hudDiaryWrapEl.classList.add('pop'); }
+      } else if (ev.type === 'relic') {
+        audio.play('relic');
+        persistAll();
+        syncKnowledgeUI();
+        const rIdx = RELIC_IDS.indexOf(ev.id);
+        const rEl = rIdx >= 0 ? document.getElementById(`hudRelic_${rIdx}`) : null;
+        if (rEl) { rEl.classList.remove('pop'); void rEl.offsetWidth; rEl.classList.add('pop'); }
+      } else if (ev.type === 'trap') {
+        audio.play('trap');
+        screenShake = 0.45;
+      } else if (ev.type === 'rock_warn' || ev.type === 'rock_miss') {
+        audio.play('rockfall');
+      } else if (ev.type === 'rock_hit') {
+        audio.play('rockfall');
+        screenShake = 0.55;
+      } else if (ev.type === 'collapse') {
+        audio.play('whisper');
+        collapseFlash = 1.4;
+      }
+    }
+
+    // Throttled low-sanity whisper
+    if (state.sanity < 40) {
+      whisperTimer -= dt;
+      if (whisperTimer <= 0) {
+        audio.play('whisper');
+        whisperTimer = 4.5 + Math.random() * 3.0;
+      }
+    } else {
+      whisperTimer = Math.min(whisperTimer, 3.0);
+    }
+
+    if (state.frost > 0.05) {
+      hbTimer -= dt;
+      if (hbTimer <= 0) { audio.play('heartbeat'); hbTimer = 1 / state.heartbeatRate; }
+    }
+
     if (tick.justCompleted) {
+      endingShown = true;
       persistAll();
-      audio.play('victory');
-      setPlayHudVisible(false);
-      victoryOverlay.classList.remove('hidden');
-      if (document.pointerLockElement) document.exitPointerLock?.();
+      showEndingScreen(computeEnding(state) || 'normal');
+    } else if (state.caught && !resettingLoop) {
+      persistAll();
+      if (state.ending === 'bad' || computeEnding(state) === 'bad') {
+        endingShown = true;
+        showEndingScreen('bad');
+      } else {
+        audio.play('ghost_wail');
+        triggerLoopReset(true);
+      }
     } else if (tick.loopExpired) {
       triggerLoopReset(true);
     }
@@ -1006,6 +2637,7 @@ function animate(now) {
 
   if (assetsReady) {
     syncCameraAndObjects(dt, false);
+    updateDistanceCulling();
     renderer.render(scene, camera);
   }
 }
@@ -1014,7 +2646,7 @@ requestAnimationFrame(animate);
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 </script>
